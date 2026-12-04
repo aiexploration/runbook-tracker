@@ -115,6 +115,39 @@ public class Step {
     this.plannedEnd = plannedEnd;
   }
 
+  /**
+   * Applies a person's action at time {@code now}. The {@link StepStateMachine} decides whether the
+   * action is allowed, so the rules live in one place.
+   *
+   * @return the status before the action, for the audit trail
+   * @throws IllegalStepTransitionException if the current status does not allow the action
+   */
+  public StepStatus apply(StepAction action, String comment, Instant now) {
+    StepStatus before = status;
+    status = StepStateMachine.next(status, action);
+    statusComment = comment;
+    switch (action) {
+      case START -> {
+        actualStart = now;
+        actualEnd = null;
+      }
+      case COMPLETE -> actualEnd = now;
+      case REOPEN -> {
+        actualStart = null;
+        actualEnd = null;
+      }
+      default -> {
+        // SKIP, POSTPONE and FAIL change status and comment only.
+      }
+    }
+    return before;
+  }
+
+  /** Completed after its planned end. Only meaningful once the step is completed. */
+  public boolean isCompletedLate() {
+    return status == StepStatus.COMPLETED && actualEnd != null && actualEnd.isAfter(plannedEnd);
+  }
+
   /** Adds a step that must be completed (or skipped) before this one is unblocked. */
   public void addDependency(Step other) {
     if (other == this) {
