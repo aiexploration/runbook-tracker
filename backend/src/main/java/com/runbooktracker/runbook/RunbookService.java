@@ -1,0 +1,31 @@
+package com.runbooktracker.runbook;
+
+import com.runbooktracker.common.NotFoundException;
+import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Read use cases for runbooks. */
+@Service
+@Transactional(readOnly = true)
+public class RunbookService {
+
+  private final RunbookRepository runbooks;
+
+  public RunbookService(RunbookRepository runbooks) {
+    this.runbooks = runbooks;
+  }
+
+  public List<RunbookDto> list() {
+    return runbooks.findAllByOrderByWindowStartDesc().stream().map(RunbookDto::from).toList();
+  }
+
+  public RunbookDto get(Long id) {
+    return RunbookDto.from(require(id));
+  }
+
+  /** Loads a runbook or throws {@link NotFoundException}. For use by other features. */
+  public Runbook require(Long id) {
+    return runbooks.findById(id).orElseThrow(() -> new NotFoundException("Runbook", id));
+  }
+}
