@@ -1,0 +1,21 @@
+# Java / Maven
+backend/target/
+*.class
+*.log
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Local runtime
+deploy/.env
+deploy/data/
+evidence-store/
+backups/
