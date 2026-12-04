@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.runbooktracker.common.ClockConfig;
 import com.runbooktracker.step.StepFixtures;
+import com.runbooktracker.step.domain.DisplayStatusResolver;
 import com.runbooktracker.step.domain.IllegalStepTransitionException;
 import com.runbooktracker.step.domain.Step;
 import com.runbooktracker.step.domain.StepAction;
@@ -24,7 +25,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(StepActionController.class)
-@Import({StepDtoMapper.class, ClockConfig.class})
+@Import({StepDtoMapper.class, DisplayStatusResolver.class, ClockConfig.class})
 class StepActionControllerTest {
 
   @Autowired private MockMvc mvc;

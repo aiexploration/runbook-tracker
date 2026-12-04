@@ -11,6 +11,7 @@ import com.runbooktracker.common.ClockConfig;
 import com.runbooktracker.common.InvalidRequestException;
 import com.runbooktracker.common.NotFoundException;
 import com.runbooktracker.step.StepFixtures;
+import com.runbooktracker.step.domain.DisplayStatusResolver;
 import com.runbooktracker.step.domain.Step;
 import com.runbooktracker.step.service.StepQueryService;
 import java.time.Instant;
@@ -23,7 +24,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(StepController.class)
-@Import({StepDtoMapper.class, ClockConfig.class})
+@Import({StepDtoMapper.class, DisplayStatusResolver.class, ClockConfig.class})
 class StepControllerTest {
 
   @Autowired private MockMvc mvc;
