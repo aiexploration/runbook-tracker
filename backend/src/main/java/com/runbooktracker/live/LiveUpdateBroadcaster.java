@@ -52,7 +52,11 @@ public class LiveUpdateBroadcaster {
     SseEmitter emitter = emitterFactory.get();
     Set<SseEmitter> set = subscribers.computeIfAbsent(runbookId, id -> new CopyOnWriteArraySet<>());
     set.add(emitter);
-    Runnable remove = () -> set.remove(emitter);
+    Runnable remove =
+        () -> {
+          set.remove(emitter);
+          subscribers.computeIfPresent(runbookId, (id, s) -> s.isEmpty() ? null : s);
+        };
     emitter.onCompletion(remove);
     emitter.onTimeout(remove);
     emitter.onError(e -> remove.run());
@@ -60,7 +64,7 @@ public class LiveUpdateBroadcaster {
   }
 
   /** Only after commit, so clients never refetch data that was rolled back. */
-  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
   public void onStepChanged(StepChangedEvent event) {
     send(event.runbookId(), "step-changed", new StepChangedMessage(event.stepId()));
   }
@@ -83,6 +87,7 @@ public class LiveUpdateBroadcaster {
       } catch (IOException | IllegalStateException e) {
         log.debug("Dropping live subscriber for runbook {}: {}", runbookId, e.getMessage());
         set.remove(emitter);
+        emitter.completeWithError(e);
       }
     }
   }
