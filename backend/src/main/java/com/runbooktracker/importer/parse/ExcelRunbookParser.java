@@ -13,6 +13,7 @@ import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.DateUtil;
+import org.apache.poi.ss.usermodel.FormulaEvaluator;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -38,17 +39,21 @@ public class ExcelRunbookParser implements RunbookFileParser {
   }
 
   @Override
-  public List<Map<String, String>> parse(InputStream in) throws IOException {
+  public List<RawRow> parse(InputStream in) throws IOException {
     try (Workbook workbook = WorkbookFactory.create(in)) {
       Sheet sheet = workbook.getSheetAt(0);
       Row headerRow = sheet.getRow(sheet.getFirstRowNum());
       if (headerRow == null) {
         return List.of();
       }
+      FormulaEvaluator evaluator = workbook.getCreationHelper().createFormulaEvaluator();
       List<String> headers = new ArrayList<>();
-      headerRow.forEach(cell -> headers.add(text(cell).strip()));
+      for (int c = 0; c < headerRow.getLastCellNum(); c++) {
+        Cell cell = headerRow.getCell(c, Row.MissingCellPolicy.RETURN_BLANK_AS_NULL);
+        headers.add(cell == null ? "" : text(cell, evaluator).strip());
+      }
 
-      List<Map<String, String>> rows = new ArrayList<>();
+      List<RawRow> rows = new ArrayList<>();
       for (int r = sheet.getFirstRowNum() + 1; r <= sheet.getLastRowNum(); r++) {
         Row row = sheet.getRow(r);
         if (row == null) {
@@ -57,21 +62,23 @@ public class ExcelRunbookParser implements RunbookFileParser {
         Map<String, String> values = new LinkedHashMap<>();
         for (int c = 0; c < headers.size(); c++) {
           Cell cell = row.getCell(c, Row.MissingCellPolicy.RETURN_BLANK_AS_NULL);
-          values.put(headers.get(c), cell == null ? "" : text(cell).strip());
+          if (!headers.get(c).isEmpty()) {
+            values.put(headers.get(c), cell == null ? "" : text(cell, evaluator).strip());
+          }
         }
         if (values.values().stream().anyMatch(v -> !v.isBlank())) {
-          rows.add(values);
+          rows.add(new RawRow(r + 1, values));
         }
       }
       return rows;
     }
   }
 
-  private String text(Cell cell) {
+  private String text(Cell cell, FormulaEvaluator evaluator) {
     if (cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)) {
       LocalDateTime value = cell.getLocalDateTimeCellValue();
       return value.format(DATE_TIME);
     }
-    return formatter.formatCellValue(cell);
+    return formatter.formatCellValue(cell, evaluator);
   }
 }

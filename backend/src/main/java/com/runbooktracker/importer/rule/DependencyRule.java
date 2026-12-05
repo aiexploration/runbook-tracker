@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  * must be no cycles. Also warns when a step is planned to start before a step it depends on ends.
  */
 @Component
-@Order(4)
+@Order(5)
 public class DependencyRule implements ImportRule {
 
   @Override

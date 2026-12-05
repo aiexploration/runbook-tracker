@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 /** Step codes must be unique within the file. */
 @Component
-@Order(3)
+@Order(4)
 public class UniqueCodeRule implements ImportRule {
 
   @Override

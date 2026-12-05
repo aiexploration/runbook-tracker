@@ -12,7 +12,7 @@ import java.util.stream.Stream;
  */
 public enum ImportField {
   STEP_CODE(true, "step id", "step code", "step", "code", "id"),
-  TITLE(true, "title", "description", "task", "activity", "step name"),
+  TITLE(true, "title", "task", "activity", "step name"),
   TEAM(true, "team", "group", "owner team"),
   OWNER(true, "owner", "assignee", "responsible"),
   PLANNED_START(true, "planned start", "start", "start time", "start date time"),
@@ -20,7 +20,7 @@ public enum ImportField {
   BACKUP_OWNER(false, "backup owner", "backup", "secondary owner"),
   PHASE(false, "phase", "stage", "group name"),
   DEPENDS_ON(false, "depends on", "dependencies", "predecessors", "after"),
-  DETAILS(false, "details", "notes", "long description"),
+  DETAILS(false, "details", "description", "notes", "long description"),
   INSTRUCTIONS(false, "instructions", "how to", "procedure", "commands"),
   ROLLBACK(false, "rollback", "back out", "backout"),
   MANDATORY(false, "mandatory", "required"),
