@@ -1,4 +1,4 @@
-package com.runbooktracker.step.web;
+package com.runbooktracker.step.service;
 
 import com.runbooktracker.step.domain.StepEvent;
 import com.runbooktracker.step.domain.StepStatus;
@@ -14,7 +14,7 @@ public record StepEventDto(
     String comment,
     Instant occurredAt) {
 
-  static StepEventDto from(StepEvent event) {
+  public static StepEventDto from(StepEvent event) {
     return new StepEventDto(
         event.getId(),
         event.getType(),

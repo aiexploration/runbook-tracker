@@ -67,6 +67,26 @@ class StepTest {
   }
 
   @Test
+  void completingReplacesThePostponeComment() {
+    step.apply(StepAction.START, null, T0);
+    step.apply(StepAction.POSTPONE, "waiting for lock", T0.plusSeconds(60));
+    step.apply(StepAction.START, null, T0.plusSeconds(120));
+    step.apply(StepAction.COMPLETE, null, T0.plusSeconds(180));
+
+    assertThat(step.getStatusComment()).isNull();
+  }
+
+  @Test
+  void retryAfterFailureRecordsNewActualStart() {
+    step.apply(StepAction.START, null, T0);
+    step.apply(StepAction.FAIL, "script error", T0.plusSeconds(60));
+    step.apply(StepAction.START, null, T0.plusSeconds(600));
+
+    assertThat(step.getActualStart()).isEqualTo(T0.plusSeconds(600));
+    assertThat(step.getStatus()).isEqualTo(StepStatus.STARTED);
+  }
+
+  @Test
   void cannotDependOnItself() {
     assertThatThrownBy(() -> step.addDependency(step)).isInstanceOf(IllegalArgumentException.class);
   }

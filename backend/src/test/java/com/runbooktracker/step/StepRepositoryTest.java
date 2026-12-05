@@ -14,6 +14,7 @@ import com.runbooktracker.step.persistence.RunbookStepDetailRepository;
 import com.runbooktracker.step.persistence.StepRepository;
 import com.runbooktracker.team.Team;
 import com.runbooktracker.team.TeamRepository;
+import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 @DataJpaTest
@@ -35,6 +37,7 @@ class StepRepositoryTest {
   @Autowired private TeamRepository teams;
   @Autowired private StepRepository steps;
   @Autowired private RunbookStepDetailRepository details;
+  @Autowired private JdbcTemplate jdbc;
 
   private Runbook runbook;
   private Phase phase;
@@ -68,6 +71,46 @@ class StepRepositoryTest {
         steps.findInWindow(runbook.getId(), T0.plusSeconds(55 * 60), T0.plusSeconds(200 * 60));
 
     assertThat(found).extracting(Step::getCode).containsExactly("S-001", "S-002");
+  }
+
+  @Test
+  void windowBoundsAreHalfOpenAndTiesOrderByCode() {
+    steps.save(step("S-END-AT-FROM", 0, 60));
+    steps.save(step("S-START-AT-TO", 120, 180));
+    steps.save(step("S-B", 60, 90));
+    steps.save(step("S-A", 60, 90));
+    Runbook other = runbooks.save(new Runbook("Other", T0, T0.plus(Duration.ofDays(1)), T0));
+    steps.save(
+        new Step(
+            other,
+            null,
+            team,
+            "S-OTHER",
+            "Other",
+            "X",
+            T0.plusSeconds(3600),
+            T0.plusSeconds(5400)));
+    steps.flush();
+
+    List<Step> found =
+        steps.findInWindow(runbook.getId(), T0.plusSeconds(60 * 60), T0.plusSeconds(120 * 60));
+
+    assertThat(found).extracting(Step::getCode).containsExactly("S-A", "S-B");
+  }
+
+  @Test
+  void databaseRejectsStepEndingBeforeItStarts() {
+    assertThatThrownBy(
+            () ->
+                jdbc.update(
+                    "insert into step (runbook_id, team_id, code, title, owner, planned_start,"
+                        + " planned_end, status) values (?, ?, 'S-BAD', 't', 'o', ?, ?,"
+                        + " 'NOT_STARTED')",
+                    runbook.getId(),
+                    team.getId(),
+                    Timestamp.from(T0.plusSeconds(60)),
+                    Timestamp.from(T0)))
+        .isInstanceOf(DataIntegrityViolationException.class);
   }
 
   @Test

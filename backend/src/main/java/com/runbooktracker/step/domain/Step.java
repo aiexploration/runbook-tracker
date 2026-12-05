@@ -136,8 +136,8 @@ public class Step {
         actualStart = null;
         actualEnd = null;
       }
-      default -> {
-        // SKIP, POSTPONE and FAIL change status and comment only.
+      case SKIP, POSTPONE, FAIL -> {
+        // Status and comment only.
       }
     }
     return before;

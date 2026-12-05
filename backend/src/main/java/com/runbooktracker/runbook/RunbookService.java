@@ -42,8 +42,14 @@ public class RunbookService {
     return RunbookDto.from(require(id));
   }
 
-  /** Loads a runbook or throws {@link NotFoundException}. For use by other features. */
-  public Runbook require(Long id) {
+  /** Throws {@link NotFoundException} unless the runbook exists. For use by other features. */
+  public void requireExists(Long id) {
+    if (!runbooks.existsById(id)) {
+      throw new NotFoundException("Runbook", id);
+    }
+  }
+
+  private Runbook require(Long id) {
     return runbooks.findById(id).orElseThrow(() -> new NotFoundException("Runbook", id));
   }
 }
