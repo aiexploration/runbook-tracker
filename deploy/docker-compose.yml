@@ -5,6 +5,9 @@
 #
 #   ./scripts/rbt.sh build all && ./scripts/rbt.sh start all
 #
+# Without deploy/.env the backend runs the "default" Spring profile; the local
+# "demo" profile is switched on in deploy/env/.env.example only.
+#
 # Direct use:  docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
 
 name: ${COMPOSE_PROJECT_NAME:-runbook-tracker}
@@ -60,7 +63,7 @@ services:
       RBT_CORS_ORIGINS: ${RBT_CORS_ORIGINS:-http://localhost:3000}
       RBT_MAX_UPLOAD: ${RBT_MAX_UPLOAD:-20MB}
       RBT_EVIDENCE_ROOT: /data/evidence
-      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-demo}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-default}
       JAVA_OPTS: ${RBT_JAVA_OPTS:--XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError}
       TZ: UTC
     volumes:
