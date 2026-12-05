@@ -214,10 +214,10 @@ the `VERSION` file. Leave `RBT_VERSION` unset unless you deliberately want to pi
 
 > **Rollback does not undo database migrations.** Automatic rollback and
 > `rbt.sh rollback` switch images only. Flyway migrations the newer backend has
-> already applied stay in the database. Migrations are written to be backward
-> compatible (expand/contract), so the previous version normally runs on the newer
-> schema. If it cannot, or a migration must be undone, restore the pre-deploy
-> backup after rolling back:
+> already applied stay in the database. The previous version only keeps working if
+> those migrations were backward compatible (expand/contract: add, never rename or
+> drop in the same release). If it cannot run on the newer schema, or a migration
+> must be undone, restore the pre-deploy backup after rolling back:
 >
 > ```bash
 > ./scripts/rbt.sh rollback --yes
