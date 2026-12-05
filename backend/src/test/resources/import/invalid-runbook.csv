@@ -1,0 +1,3 @@
+Step ID,Title,Team,Owner,Planned start,Planned end,Depends on
+S-001,Stop app writes,DB,R. Patel,2026-12-04 08:00,2026-12-04 07:30,
+S-001,Final sync,DB,,2026-12-04 08:30,soon,S-404
