@@ -4,6 +4,9 @@
 #
 #   docker build -t runbook-tracker/backend:0.1.0 --build-arg VERSION=0.1.0 backend/
 #
+# Build provenance: release images only from commits whose CI (ci.yml and the
+# docker.yml smoke test) passed. See docs/operations/operations-guide.md.
+#
 # Stage 1 resolves dependencies in their own layer (re-used until pom.xml changes),
 # then packages the fat jar. Stage 2 is a slim JRE image running as a non-root user.
 

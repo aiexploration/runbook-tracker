@@ -4,6 +4,9 @@
 #
 #   docker build -t runbook-tracker/frontend:0.1.0 --build-arg VERSION=0.1.0 frontend/
 #
+# Build provenance: release images only from commits whose CI (frontend-ci.yml and
+# the docker.yml smoke test) passed. See docs/operations/operations-guide.md.
+#
 # Stage 1 installs dependencies in their own layer (re-used until the lockfile
 # changes) and runs the Vite build. Stage 2 serves dist/ from nginx as the
 # unprivileged "nginx" user.

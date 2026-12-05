@@ -21,3 +21,4 @@ evidence-store/
 backups/
 deploy/.release-history
 deploy/.rbt.lock/
+frontend/*.tsbuildinfo
