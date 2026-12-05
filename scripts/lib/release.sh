@@ -14,7 +14,8 @@ Usage: rbt.sh deploy <version> [--rebuild] [--yes]
 Release <version> (e.g. 0.2.0) of backend and frontend:
   1. build runbook-tracker/{backend,frontend}:<version> from the current checkout
      (re-uses existing images of that tag unless --rebuild)
-  2. make sure db is up and healthy
+  2. make sure db is up and healthy, then back it up to
+     backups/rbt-<timestamp>-pre-deploy-<version>.sql.gz (deploy stops if this fails)
   3. rolling update: backend, wait healthy; then frontend, wait healthy
   4. append the release (and the version it replaced) to deploy/.release-history
 
@@ -22,6 +23,10 @@ If a component fails its health check, every component already updated is put
 back on the previous version automatically, the attempt is recorded as
 failed-rolled-back and the command exits with code 5 (6 if the automatic
 rollback also failed - manual action needed).
+
+Rollback (automatic or 'rbt.sh rollback') switches images only. It does NOT undo
+Flyway database migrations the new backend applied; if a migration must be
+undone, restore the pre-deploy backup: rbt.sh restore backups/<file> --yes.
 
 Each component restarts once, so expect a few seconds of downtime per component
 on a single host; open SSE streams reconnect automatically.
@@ -40,6 +45,10 @@ Return backend and frontend to the version that was live before the current one
 (from deploy/.release-history), with the same health-gated rolling update as
 deploy. Running rollback twice toggles between the two most recent versions.
 The previous version's images must still exist locally (see 'rbt.sh history').
+
+Database migrations are NOT undone. If the newer version migrated the schema
+and the older one cannot run on it, restore the pre-deploy backup that deploy
+took: rbt.sh restore backups/rbt-<timestamp>-pre-deploy-<version>.sql.gz
 EOF
 }
 
@@ -108,7 +117,7 @@ ensure_db() {
 }
 
 cmd_deploy() {
-  local version="" rebuild=0 prev comp rc
+  local version="" rebuild=0 prev comp rc backup_file
   while [ $# -gt 0 ]; do
     case "$1" in
       -h | --help) help_deploy; return 0 ;;
@@ -139,14 +148,18 @@ cmd_deploy() {
     fi
   done
 
-  # 2. Database
+  # 2. Database up, then a backup: rollback restores images, not schema changes.
   ensure_db
+  backup_file=$(do_backup "pre-deploy-$version") \
+    || die "$EXIT_FAILURE" "Pre-deploy backup failed; nothing deployed."
+  backup_file=${backup_file#"$RBT_ROOT"/}
 
   # 3. Rolling update
   if rolling_update "$version"; then
     record_release deploy "$version" "$prev" ok
     export RBT_VERSION=$version
     log_ok "Deployed $version (previous: $prev). Roll back with: ./scripts/rbt.sh rollback"
+    log_info "Pre-deploy backup: $backup_file (restore it if $version's database migrations must be undone)."
     warn_if_pinned
     print_urls
     return 0
@@ -163,6 +176,7 @@ cmd_deploy() {
     record_release deploy "$version" "$prev" failed-rolled-back
     rc=$EXIT_ROLLED_BACK
     log_warn "Rolled back to $prev; the stack is healthy on the previous version."
+    log_warn "If $version applied Flyway migrations before failing, the schema is NOT rolled back. Restore $backup_file if $prev cannot run on it."
   else
     record_release deploy "$version" "$prev" failed
     rc=$EXIT_ROLLBACK_FAILED
