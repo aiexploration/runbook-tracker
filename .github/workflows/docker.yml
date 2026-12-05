@@ -29,7 +29,7 @@ env:
   COMPOSE_ENV: deploy/env/.env.example
   # The SSE endpoint (RBT-16) and demo data are not on main yet: a failing SSE
   # check only warns. Set to 'true' once both are merged.
-  SSE_REQUIRED: 'false'
+  SSE_REQUIRED: 'true'
 
 jobs:
   smoke:

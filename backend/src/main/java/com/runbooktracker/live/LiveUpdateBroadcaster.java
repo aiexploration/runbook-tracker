@@ -22,6 +22,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  * Pushes live updates to every browser watching a runbook, over Server-Sent Events.
  *
  * <ul>
+ *   <li>a {@code connected} comment straight away, so the response starts at once.
  *   <li>{@code step-changed} — sent after a status change commits; clients refetch that step.
  *   <li>{@code tick} — sent every 30 s so clients re-derive overdue states and the connection stays
  *       open through proxies.
@@ -60,6 +61,15 @@ public class LiveUpdateBroadcaster {
     emitter.onCompletion(remove);
     emitter.onTimeout(remove);
     emitter.onError(e -> remove.run());
+    try {
+      // Without a first event the response headers are not sent until the first tick (up to
+      // 30 s), so browsers and proxies see a hanging request. A comment line is ignored by
+      // EventSource but commits the 200 and the event-stream headers at once.
+      emitter.send(SseEmitter.event().comment("connected"));
+    } catch (IOException | IllegalStateException e) {
+      remove.run();
+      emitter.completeWithError(e);
+    }
     return emitter;
   }
 

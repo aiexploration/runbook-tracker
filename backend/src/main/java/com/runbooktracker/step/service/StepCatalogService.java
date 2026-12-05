@@ -67,9 +67,10 @@ public class StepCatalogService {
   }
 
   /**
-   * Records something that already happened to a step, at the time it happened: used to load actual
-   * times from a file (and by the local demo data). Goes through the same state machine and writes
-   * the same audit event as a live action.
+   * Records something that already happened to a step, at the time it happened. Today only the
+   * local demo data uses it; it is the intended basis for importing actual times from a file. Goes
+   * through the same state machine and writes the same audit event as a live action, but publishes
+   * no {@link StepChangedEvent}: callers seed data in bulk before anyone is watching.
    */
   @Transactional
   public void recordHistory(

@@ -25,8 +25,9 @@ class LiveUpdateBroadcasterTest {
 
     broadcaster.onStepChanged(new StepChangedEvent(1L, 47L));
 
-    assertThat(made.get(0).sends).isEqualTo(1);
-    assertThat(made.get(1).sends).isZero();
+    // One "connected" comment each on subscribe, then the change only for runbook 1.
+    assertThat(made.get(0).sends).isEqualTo(2);
+    assertThat(made.get(1).sends).isEqualTo(1);
   }
 
   @Test
@@ -38,7 +39,17 @@ class LiveUpdateBroadcasterTest {
 
     broadcaster.tick();
 
-    assertThat(made).allSatisfy(e -> assertThat(e.sends).isEqualTo(1));
+    assertThat(made).allSatisfy(e -> assertThat(e.sends).isEqualTo(2));
+  }
+
+  @Test
+  void subscribingSendsAConnectedCommentStraightAway() {
+    List<RecordingEmitter> made = new ArrayList<>();
+    LiveUpdateBroadcaster broadcaster = new LiveUpdateBroadcaster(() -> record(made), clock);
+
+    broadcaster.subscribe(1L);
+
+    assertThat(made.get(0).sends).isEqualTo(1);
   }
 
   @Test
