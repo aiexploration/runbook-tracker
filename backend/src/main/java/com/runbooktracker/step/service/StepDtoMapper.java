@@ -1,4 +1,4 @@
-package com.runbooktracker.step.web;
+package com.runbooktracker.step.service;
 
 import com.runbooktracker.step.domain.DisplayStatusResolver;
 import com.runbooktracker.step.domain.RunbookStepDetail;
@@ -7,7 +7,7 @@ import com.runbooktracker.step.domain.StepStateMachine;
 import java.util.Comparator;
 import org.springframework.stereotype.Component;
 
-/** Maps step entities to API records. Keeps entity knowledge out of controllers. */
+/** Maps step entities to API records. Called inside service transactions only. */
 @Component
 public class StepDtoMapper {
 

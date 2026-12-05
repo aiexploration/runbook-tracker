@@ -1,4 +1,4 @@
-package com.runbooktracker.step.web;
+package com.runbooktracker.step.service;
 
 import com.runbooktracker.step.domain.DisplayStatus;
 import com.runbooktracker.step.domain.StepAction;

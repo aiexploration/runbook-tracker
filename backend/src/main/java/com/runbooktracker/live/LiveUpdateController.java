@@ -23,7 +23,7 @@ public class LiveUpdateController {
       value = "/api/v1/runbooks/{runbookId}/stream",
       produces = MediaType.TEXT_EVENT_STREAM_VALUE)
   public SseEmitter stream(@PathVariable Long runbookId) {
-    runbooks.require(runbookId);
+    runbooks.requireExists(runbookId);
     return broadcaster.subscribe(runbookId);
   }
 }

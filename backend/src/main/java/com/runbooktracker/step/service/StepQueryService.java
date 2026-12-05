@@ -3,9 +3,7 @@ package com.runbooktracker.step.service;
 import com.runbooktracker.common.InvalidRequestException;
 import com.runbooktracker.common.NotFoundException;
 import com.runbooktracker.runbook.RunbookService;
-import com.runbooktracker.step.domain.RunbookStepDetail;
 import com.runbooktracker.step.domain.Step;
-import com.runbooktracker.step.domain.StepEvent;
 import com.runbooktracker.step.persistence.RunbookStepDetailRepository;
 import com.runbooktracker.step.persistence.StepEventRepository;
 import com.runbooktracker.step.persistence.StepRepository;
@@ -15,7 +13,10 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Read use cases for steps: timeline window, single step with runbook text, audit trail. */
+/**
+ * Read use cases for steps: timeline window, single step with runbook text, audit trail. Returns
+ * DTOs mapped inside the transaction; entities never leave this service.
+ */
 @Service
 @Transactional(readOnly = true)
 public class StepQueryService {
@@ -27,26 +28,52 @@ public class StepQueryService {
   private final RunbookStepDetailRepository details;
   private final StepEventRepository events;
   private final RunbookService runbooks;
+  private final StepDtoMapper mapper;
 
   public StepQueryService(
       StepRepository steps,
       RunbookStepDetailRepository details,
       StepEventRepository events,
-      RunbookService runbooks) {
+      RunbookService runbooks,
+      StepDtoMapper mapper) {
     this.steps = steps;
     this.details = details;
     this.events = events;
     this.runbooks = runbooks;
+    this.mapper = mapper;
   }
 
   /**
    * Steps overlapping [from, to). With no window, returns every step in the runbook.
    *
+   * @throws NotFoundException if the runbook does not exist
    * @throws InvalidRequestException if only one bound is given, to is not after from, or the window
    *     is longer than {@link #MAX_WINDOW}
    */
-  public List<Step> stepsInWindow(Long runbookId, Instant from, Instant to) {
-    runbooks.require(runbookId);
+  public List<StepDto> stepsInWindow(Long runbookId, Instant from, Instant to) {
+    runbooks.requireExists(runbookId);
+    return find(runbookId, from, to).stream().map(mapper::toDto).toList();
+  }
+
+  /** A step with the runbook's own text for it. */
+  public StepDetailDto stepDetail(Long stepId) {
+    Step step = load(stepId);
+    return mapper.toDetailDto(
+        step,
+        details.findByRunbookIdAndStepCode(step.getRunbook().getId(), step.getCode()).orElse(null));
+  }
+
+  /** The step's audit trail, newest first. */
+  public List<StepEventDto> events(Long stepId) {
+    if (!steps.existsById(stepId)) {
+      throw new NotFoundException("Step", stepId);
+    }
+    return events.findByStepIdOrderByOccurredAtDescIdDesc(stepId).stream()
+        .map(StepEventDto::from)
+        .toList();
+  }
+
+  private List<Step> find(Long runbookId, Instant from, Instant to) {
     if (from == null && to == null) {
       return steps.findByRunbookIdOrderByPlannedStartAscCodeAsc(runbookId);
     }
@@ -62,21 +89,9 @@ public class StepQueryService {
     return steps.findInWindow(runbookId, from, to);
   }
 
-  public Step step(Long stepId) {
+  private Step load(Long stepId) {
     return steps
         .findWithDetailsById(stepId)
         .orElseThrow(() -> new NotFoundException("Step", stepId));
-  }
-
-  /** The runbook text for a step, or null if none was imported. */
-  public RunbookStepDetail detailFor(Step step) {
-    return details
-        .findByRunbookIdAndStepCode(step.getRunbook().getId(), step.getCode())
-        .orElse(null);
-  }
-
-  public List<StepEvent> events(Long stepId) {
-    step(stepId);
-    return events.findByStepIdOrderByOccurredAtDesc(stepId);
   }
 }
