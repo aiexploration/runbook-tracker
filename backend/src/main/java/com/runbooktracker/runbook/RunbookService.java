@@ -1,6 +1,8 @@
 package com.runbooktracker.runbook;
 
 import com.runbooktracker.common.NotFoundException;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,9 +13,25 @@ import org.springframework.transaction.annotation.Transactional;
 public class RunbookService {
 
   private final RunbookRepository runbooks;
+  private final PhaseRepository phases;
+  private final Clock clock;
 
-  public RunbookService(RunbookRepository runbooks) {
+  public RunbookService(RunbookRepository runbooks, PhaseRepository phases, Clock clock) {
     this.runbooks = runbooks;
+    this.phases = phases;
+    this.clock = clock;
+  }
+
+  /** Creates a runbook covering the given window. */
+  @Transactional
+  public Runbook create(String name, Instant windowStart, Instant windowEnd) {
+    return runbooks.save(new Runbook(name, windowStart, windowEnd, Instant.now(clock)));
+  }
+
+  /** Adds a phase to a runbook in the given position. */
+  @Transactional
+  public Phase addPhase(Runbook runbook, String name, int seq) {
+    return phases.save(new Phase(runbook, name, seq));
   }
 
   public List<RunbookDto> list() {
