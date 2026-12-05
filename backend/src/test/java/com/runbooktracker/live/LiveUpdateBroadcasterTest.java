@@ -9,9 +9,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 class LiveUpdateBroadcasterTest {
@@ -70,12 +68,7 @@ class LiveUpdateBroadcasterTest {
     }
 
     @Override
-    public void send(Object object, MediaType mediaType) throws IOException {
-      throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public void send(Set<DataWithMediaType> items) throws IOException {
+    public void send(SseEventBuilder event) throws IOException {
       if (broken) {
         throw new IOException("connection closed");
       }
