@@ -20,6 +20,7 @@ export function step(overrides: Partial<StepDto> = {}): StepDto {
     allowedActions: ['SKIP', 'START'],
     statusComment: null,
     dependsOn: [],
+    evidenceRequired: false,
     version: 0,
     ...overrides,
   };

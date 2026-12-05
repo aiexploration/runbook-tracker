@@ -1,5 +1,6 @@
 import type {StepDto} from '../../shared/api/types';
 import {formatDay, formatTime, ZONES, type ZoneKey} from '../../shared/time/zones';
+import {EvidenceSection} from '../evidence';
 import {ActionButtons, STATUS_LABELS, useStepDetail} from '../steps';
 import styles from './StepDetail.module.css';
 
@@ -64,6 +65,7 @@ export function StepDetailPanel({runbookId, stepId, zone}: Props): JSX.Element {
         )}
       </div>
       <ActionButtons runbookId={runbookId} step={step} />
+      <EvidenceSection stepId={step.id} zone={zone} required={step.evidenceRequired} />
     </section>
   );
 }
