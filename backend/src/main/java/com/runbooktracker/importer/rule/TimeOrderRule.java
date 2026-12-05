@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 /** Planned end must be after planned start. */
 @Component
-@Order(2)
+@Order(3)
 public class TimeOrderRule implements ImportRule {
 
   @Override

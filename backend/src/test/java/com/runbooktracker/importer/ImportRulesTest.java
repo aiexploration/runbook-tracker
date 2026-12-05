@@ -3,6 +3,7 @@ package com.runbooktracker.importer;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.runbooktracker.importer.rule.DependencyRule;
+import com.runbooktracker.importer.rule.FieldLengthRule;
 import com.runbooktracker.importer.rule.RequiredFieldsRule;
 import com.runbooktracker.importer.rule.TimeOrderRule;
 import com.runbooktracker.importer.rule.UniqueCodeRule;
@@ -37,6 +38,66 @@ class ImportRulesTest {
     new RequiredFieldsRule().check(List.of(), report);
 
     assertThat(report.isValid()).isFalse();
+  }
+
+  @Test
+  void overLongValuesAreReportedAgainstTheirRow() {
+    ImportRow row =
+        new ImportRow(
+            9,
+            "S-" + "1".repeat(40),
+            "t".repeat(301),
+            "DB",
+            "R. Patel",
+            null,
+            null,
+            T0,
+            T0.plusSeconds(60),
+            "x",
+            "x",
+            List.of(),
+            null,
+            "i".repeat(8001),
+            null,
+            true,
+            false);
+    ValidationReport report = new ValidationReport();
+
+    new FieldLengthRule().check(List.of(row), report);
+
+    assertThat(report.errors())
+        .containsExactly(
+            "Row 9: step code is longer than 40 characters",
+            "Row 9: title is longer than 300 characters",
+            "Row 9: instructions is longer than 8000 characters");
+  }
+
+  @Test
+  void valuesAtTheLimitAreAccepted() {
+    ImportRow row =
+        new ImportRow(
+            2,
+            "c".repeat(40),
+            "t".repeat(300),
+            "d".repeat(80),
+            "o".repeat(120),
+            null,
+            null,
+            T0,
+            T0.plusSeconds(60),
+            "x",
+            "x",
+            List.of(),
+            "d".repeat(4000),
+            null,
+            null,
+            true,
+            false);
+    ValidationReport report = new ValidationReport();
+
+    new FieldLengthRule().check(List.of(row), report);
+
+    assertThat(report.isValid()).isTrue();
   }
 
   @Test

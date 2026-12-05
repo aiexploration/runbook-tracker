@@ -1,5 +1,6 @@
 package com.runbooktracker.importer;
 
+import com.runbooktracker.importer.parse.RawRow;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -37,21 +38,21 @@ public final class RowMapper {
     this.zone = zone;
   }
 
-  /** Maps every row. Header row is row 1, so the first data row is row 2. */
-  public List<ImportRow> map(List<Map<String, String>> rawRows) {
+  /** Maps every row, keeping the row number from the file. */
+  public List<ImportRow> map(List<RawRow> rawRows) {
     List<ImportRow> rows = new ArrayList<>();
-    for (int i = 0; i < rawRows.size(); i++) {
-      rows.add(map(i + 2, byField(rawRows.get(i))));
+    for (RawRow raw : rawRows) {
+      rows.add(map(raw.rowNumber(), byField(raw.values())));
     }
     return rows;
   }
 
   /** Headers in the file that no field recognises, for a warning. */
-  public static List<String> unknownHeaders(List<Map<String, String>> rawRows) {
+  public static List<String> unknownHeaders(List<RawRow> rawRows) {
     if (rawRows.isEmpty()) {
       return List.of();
     }
-    return rawRows.get(0).keySet().stream()
+    return rawRows.get(0).values().keySet().stream()
         .filter(h -> ImportField.forHeader(h).isEmpty())
         .toList();
   }

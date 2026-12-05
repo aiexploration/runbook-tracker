@@ -3,7 +3,6 @@ package com.runbooktracker.importer.parse;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Reads a runbook file into rows of header → raw text. One implementation per file format; register
@@ -17,7 +16,7 @@ public interface RunbookFileParser {
   /**
    * Parses the file. The first row is the header. Blank rows are skipped.
    *
-   * @return one map per data row, keyed by header text exactly as written, in file order
+   * @return one entry per non-blank data row, in file order, with its real row number
    */
-  List<Map<String, String>> parse(InputStream in) throws IOException;
+  List<RawRow> parse(InputStream in) throws IOException;
 }

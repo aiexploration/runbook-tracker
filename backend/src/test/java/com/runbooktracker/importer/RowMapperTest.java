@@ -2,6 +2,7 @@ package com.runbooktracker.importer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.runbooktracker.importer.parse.RawRow;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.LinkedHashMap;
@@ -44,13 +45,25 @@ class RowMapperTest {
     raw.put("Depends on", "S-000; S-0001");
     raw.put("Evidence required", "yes");
 
-    ImportRow row = ist.map(List.of(raw)).get(0);
+    ImportRow row = ist.map(List.of(new RawRow(7, raw))).get(0);
 
-    assertThat(row.rowNumber()).isEqualTo(2);
+    assertThat(row.rowNumber()).isEqualTo(7);
     assertThat(row.code()).isEqualTo("S-001");
     assertThat(row.dependsOn()).containsExactly("S-000", "S-0001");
     assertThat(row.evidenceRequired()).isTrue();
     assertThat(row.mandatory()).isTrue();
+  }
+
+  @Test
+  void descriptionColumnIsDetailsNotTitle() {
+    Map<String, String> raw = new LinkedHashMap<>();
+    raw.put("Title", "Stop writes");
+    raw.put("Description", "Put the app in read-only mode");
+
+    ImportRow row = ist.map(List.of(new RawRow(2, raw))).get(0);
+
+    assertThat(row.title()).isEqualTo("Stop writes");
+    assertThat(row.details()).isEqualTo("Put the app in read-only mode");
   }
 
   @Test
@@ -59,6 +72,6 @@ class RowMapperTest {
     raw.put("Step ID", "S-001");
     raw.put("Colour", "red");
 
-    assertThat(RowMapper.unknownHeaders(List.of(raw))).containsExactly("Colour");
+    assertThat(RowMapper.unknownHeaders(List.of(new RawRow(2, raw)))).containsExactly("Colour");
   }
 }
