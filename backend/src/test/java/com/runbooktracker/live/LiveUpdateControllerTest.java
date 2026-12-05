@@ -46,8 +46,10 @@ class LiveUpdateControllerTest {
   }
 
   @Test
-  void nonNumericIdIs400() throws Exception {
+  void nonNumericIdIsAClientError() throws Exception {
+    // With Accept: text/event-stream the JSON error body cannot be written, so only the status
+    // class is guaranteed; EventSource stops on any non-200.
     mvc.perform(get("/api/v1/runbooks/abc/stream").accept(MediaType.TEXT_EVENT_STREAM))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().is4xxClientError());
   }
 }
