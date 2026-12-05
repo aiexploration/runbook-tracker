@@ -1,6 +1,7 @@
 package com.runbooktracker.evidence;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -78,6 +79,54 @@ class EvidenceControllerTest {
   }
 
   @Test
+  void uploadToUnknownStepIs404() throws Exception {
+    when(service.upload(eq(99L), any(), any())).thenThrow(new NotFoundException("Step", 99L));
+
+    mvc.perform(
+            multipart("/api/v1/steps/99/evidence")
+                .file(new MockMultipartFile("files", "lag.png", "image/png", new byte[] {1}))
+                .header("X-User", "r.patel"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+  }
+
+  @Test
+  void emptyFilesAreFilteredAndReportedAsNoFiles() throws Exception {
+    when(service.upload(eq(7L), argThat(List::isEmpty), any()))
+        .thenThrow(new InvalidRequestException("Choose at least one file"));
+
+    mvc.perform(
+            multipart("/api/v1/steps/7/evidence")
+                .file(new MockMultipartFile("files", "empty.png", "image/png", new byte[0]))
+                .header("X-User", "r.patel"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.message").value("Choose at least one file"));
+  }
+
+  @Test
+  void elevenFilesArePassedThroughAndRejected() throws Exception {
+    when(service.upload(eq(7L), argThat(list -> list.size() == 11), any()))
+        .thenThrow(new InvalidRequestException("Upload at most 10 files at a time"));
+    var request = multipart("/api/v1/steps/7/evidence").header("X-User", "r.patel");
+    for (int i = 0; i < 11; i++) {
+      request.file(new MockMultipartFile("files", "f" + i + ".txt", "text/plain", new byte[] {1}));
+    }
+
+    mvc.perform(request)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.message").value("Upload at most 10 files at a time"));
+  }
+
+  @Test
+  void downloadOfUnknownEvidenceIs404() throws Exception {
+    when(service.download(42L)).thenThrow(new NotFoundException("Evidence", 42L));
+
+    mvc.perform(get("/api/v1/evidence/42/content"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+  }
+
+  @Test
   void listsEvidenceForAStep() throws Exception {
     when(service.list(7L)).thenReturn(List.of(LAG));
 
@@ -101,7 +150,11 @@ class EvidenceControllerTest {
 
     mvc.perform(get("/api/v1/evidence/3/content"))
         .andExpect(status().isOk())
-        .andExpect(header().string("Content-Disposition", "attachment; filename=\"lag.png\""))
+        .andExpect(
+            header()
+                .string(
+                    "Content-Disposition",
+                    org.hamcrest.Matchers.startsWith("attachment; filename=\"lag.png\"")))
         .andExpect(header().string("X-Content-Type-Options", "nosniff"))
         .andExpect(content().contentType("image/png"))
         .andExpect(content().bytes(new byte[] {1, 2, 3}));

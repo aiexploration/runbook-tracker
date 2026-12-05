@@ -2,6 +2,7 @@ package com.runbooktracker.evidence;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.ContentDisposition;
@@ -57,7 +58,10 @@ public class EvidenceController {
         .contentLength(file.meta().sizeBytes())
         .header(
             HttpHeaders.CONTENT_DISPOSITION,
-            ContentDisposition.attachment().filename(file.meta().fileName()).build().toString())
+            ContentDisposition.attachment()
+                .filename(file.meta().fileName(), StandardCharsets.UTF_8)
+                .build()
+                .toString())
         .header("X-Content-Type-Options", "nosniff")
         .body(new InputStreamResource(file.content()));
   }
