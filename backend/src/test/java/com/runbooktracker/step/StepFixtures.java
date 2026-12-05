@@ -2,11 +2,15 @@ package com.runbooktracker.step;
 
 import com.runbooktracker.runbook.Phase;
 import com.runbooktracker.runbook.Runbook;
+import com.runbooktracker.step.domain.DisplayStatusResolver;
 import com.runbooktracker.step.domain.Step;
+import com.runbooktracker.step.service.StepDtoMapper;
 import com.runbooktracker.team.Team;
 import java.lang.reflect.Field;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 
 /** Builds unsaved domain objects for unit tests. */
 public final class StepFixtures {
@@ -42,6 +46,11 @@ public final class StepFixtures {
             T0.plusSeconds(endMinutes * 60L));
     setId(step, id);
     return step;
+  }
+
+  /** A DTO mapper whose clock is fixed at {@link #T0}. */
+  public static StepDtoMapper mapper() {
+    return new StepDtoMapper(new DisplayStatusResolver(Clock.fixed(T0, ZoneOffset.UTC)));
   }
 
   /** Sets a generated id on an entity, as the database would. Test use only. */

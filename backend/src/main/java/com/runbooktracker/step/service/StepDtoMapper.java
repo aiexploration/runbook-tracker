@@ -1,13 +1,21 @@
 package com.runbooktracker.step.service;
 
+import com.runbooktracker.step.domain.DisplayStatusResolver;
 import com.runbooktracker.step.domain.RunbookStepDetail;
 import com.runbooktracker.step.domain.Step;
+import com.runbooktracker.step.domain.StepStateMachine;
 import java.util.Comparator;
 import org.springframework.stereotype.Component;
 
 /** Maps step entities to API records. Called inside service transactions only. */
 @Component
 public class StepDtoMapper {
+
+  private final DisplayStatusResolver displayStatus;
+
+  public StepDtoMapper(DisplayStatusResolver displayStatus) {
+    this.displayStatus = displayStatus;
+  }
 
   /** Maps a step. Team, phase and dependencies must already be loaded. */
   public StepDto toDto(Step step) {
@@ -25,6 +33,8 @@ public class StepDtoMapper {
         step.getActualStart(),
         step.getActualEnd(),
         step.getStatus(),
+        displayStatus.resolve(step),
+        StepStateMachine.allowedActions(step.getStatus()).stream().sorted().toList(),
         step.getStatusComment(),
         step.getDependsOn().stream().map(Step::getCode).sorted(Comparator.naturalOrder()).toList(),
         step.getVersion());

@@ -18,7 +18,6 @@ import com.runbooktracker.step.domain.Step;
 import com.runbooktracker.step.domain.StepAction;
 import com.runbooktracker.step.domain.StepStatus;
 import com.runbooktracker.step.service.StepActionService;
-import com.runbooktracker.step.service.StepDtoMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -40,7 +39,7 @@ class StepActionControllerTest {
     Step step = StepFixtures.step(10L, "S-047", 0, 30);
     step.apply(StepAction.START, null, StepFixtures.T0);
     when(actions.apply(eq(10L), eq(StepAction.START), isNull(), eq(0L), eq("r.patel")))
-        .thenReturn(new StepDtoMapper().toDto(step));
+        .thenReturn(StepFixtures.mapper().toDto(step));
 
     mvc.perform(action("{\"action\":\"START\",\"version\":0}"))
         .andExpect(status().isOk())

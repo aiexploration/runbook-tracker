@@ -37,7 +37,7 @@ class StepControllerTest {
   @Autowired private MockMvc mvc;
   @MockBean private StepQueryService queries;
 
-  private final StepDtoMapper mapper = new StepDtoMapper();
+  private final StepDtoMapper mapper = StepFixtures.mapper();
 
   @Test
   void returnsStepsInWindow() throws Exception {

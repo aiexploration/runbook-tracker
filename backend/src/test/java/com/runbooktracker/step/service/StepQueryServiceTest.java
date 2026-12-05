@@ -31,7 +31,7 @@ class StepQueryServiceTest {
   private final StepEventRepository events = mock(StepEventRepository.class);
   private final RunbookService runbooks = mock(RunbookService.class);
   private final StepQueryService service =
-      new StepQueryService(steps, details, events, runbooks, new StepDtoMapper());
+      new StepQueryService(steps, details, events, runbooks, StepFixtures.mapper());
 
   @Test
   void returnsWholeRunbookAsDtosWhenNoWindowGiven() {

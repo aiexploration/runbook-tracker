@@ -36,7 +36,7 @@ class StepActionServiceTest {
   private final ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
   private final Clock clock = Clock.fixed(T0.plusSeconds(600), ZoneOffset.UTC);
   private final StepActionService service =
-      new StepActionService(steps, events, publisher, new StepDtoMapper(), clock);
+      new StepActionService(steps, events, publisher, StepFixtures.mapper(), clock);
 
   private Step step;
 
