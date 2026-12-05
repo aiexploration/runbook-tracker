@@ -1,0 +1,8 @@
+.actions, .actionsCompact { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.actionsCompact button { padding: 2px 8px; font-size: 12px; }
+.go { background: var(--action-go); border-color: var(--action-go-border); }
+.bad { background: var(--action-bad); border-color: var(--action-bad-border); }
+.plain { }
+.commentForm { display: flex; gap: 6px; align-items: flex-start; flex-wrap: wrap; width: 100%; }
+.commentForm textarea { flex: 1; min-width: 220px; }
+.error { color: var(--danger-text); font-size: 12px; }

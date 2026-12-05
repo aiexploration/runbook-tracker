@@ -43,6 +43,9 @@ public class LocalFileEvidenceStorage implements EvidenceStorage {
     try (DigestInputStream in = new DigestInputStream(content, digest);
         OutputStream out = Files.newOutputStream(target)) {
       size = in.transferTo(out);
+    } catch (IOException | RuntimeException e) {
+      Files.deleteIfExists(target);
+      throw e;
     }
     return new StoredFile(key, size, HexFormat.of().formatHex(digest.digest()));
   }

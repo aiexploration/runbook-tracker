@@ -109,7 +109,8 @@ public class EvidenceService {
     try {
       return new Download(EvidenceDto.from(row), storage.open(row.getStorageKey()));
     } catch (IOException e) {
-      throw new UncheckedIOException("Evidence file " + evidenceId + " is missing from storage", e);
+      log.error("Evidence file {} is missing from storage", evidenceId, e);
+      throw new NotFoundException("Evidence file", evidenceId);
     }
   }
 

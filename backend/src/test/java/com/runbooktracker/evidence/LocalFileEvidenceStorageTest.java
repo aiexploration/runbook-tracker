@@ -49,6 +49,28 @@ class LocalFileEvidenceStorageTest {
   }
 
   @Test
+  void failedCopyLeavesNoPartialFile() throws Exception {
+    InputStream broken =
+        new InputStream() {
+          private int sent;
+
+          @Override
+          public int read() throws java.io.IOException {
+            if (sent++ < 10) {
+              return 1;
+            }
+            throw new java.io.IOException("connection reset");
+          }
+        };
+
+    assertThatThrownBy(() -> storage().store(broken)).isInstanceOf(java.io.IOException.class);
+
+    try (var files = Files.walk(root)) {
+      assertThat(files.filter(Files::isRegularFile)).isEmpty();
+    }
+  }
+
+  @Test
   void refusesKeysThatEscapeTheRoot() {
     assertThatThrownBy(() -> storage().open("../../etc/passwd"))
         .isInstanceOf(IllegalArgumentException.class);
