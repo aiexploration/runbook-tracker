@@ -12,6 +12,7 @@ script: `./scripts/rbt.sh`.
 - [Ports](#ports)
 - [Volumes and data](#volumes-and-data)
 - [Logs](#logs)
+- [Build provenance](#build-provenance)
 - [Releases: deploy and rollback](#releases-deploy-and-rollback)
 - [Backup and restore](#backup-and-restore)
 - [Exit codes](#exit-codes)
@@ -40,9 +41,11 @@ cd runbook-tracker
 open http://localhost:3000      # Linux: xdg-open http://localhost:3000
 ```
 
-On first use the script copies `deploy/env/.env.example` to `deploy/.env`. The
-`demo` Spring profile is on by default, so the timeline shows sample data around
+On first use the script copies `deploy/env/.env.example` to `deploy/.env`, which
+switches on the `demo` Spring profile, so the timeline shows sample data around
 "now". Set `SPRING_PROFILES_ACTIVE=default` in `deploy/.env` for an empty database.
+`docker-compose.yml` itself defaults to `default`: demo data is only ever loaded
+because the laptop `.env` asks for it.
 
 Shortcuts for muscle memory: `./scripts/start.sh`, `./scripts/stop.sh`,
 `./scripts/status.sh` call `rbt.sh start|stop|status` with the same arguments.
@@ -76,7 +79,7 @@ The most common ones:
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `SPRING_PROFILES_ACTIVE` | `demo` | `demo` loads sample data; `default` starts empty |
+| `SPRING_PROFILES_ACTIVE` | `demo` in `.env.example`, `default` in compose | `demo` loads sample data (laptops only); `default` starts empty |
 | `RBT_DB_PASSWORD` | `runbook` | Database password – change it on any shared host |
 | `RBT_BIND_ADDRESS` | `127.0.0.1` | Interface for published ports; `0.0.0.0` exposes them to the network |
 | `RBT_FRONTEND_HOST_PORT` / `RBT_BACKEND_HOST_PORT` / `RBT_DB_HOST_PORT` | `3000` / `8080` / `5432` | Host ports |
@@ -161,6 +164,22 @@ docker run --rm -v runbook-tracker_evidence:/data -v "$PWD/backups":/backup \
 - nginx access logs include request and upstream time (`rt=`, `urt=`).
 - `./scripts/rbt.sh --debug <command>` makes the script itself log each health poll.
 
+## Build provenance
+
+**Build release images only from commits that passed CI.** On every PR and on
+`main`, CI runs `mvn verify` (`ci.yml`), the frontend lint/typecheck/test/build
+(`frontend-ci.yml`), the script and config lint (`ops.yml`), and `docker.yml`, which
+builds both images and smoke-tests the whole compose stack through nginx.
+
+- Deploy from a commit on `main`, or from a release tag cut from one, whose checks
+  are all green. Never deploy from a dirty working tree or an unmerged branch.
+- Check before you build: `git status` is clean, then
+  `gh pr checks <pr>` or the commit's checks on GitHub are green.
+- `rbt.sh deploy <version>` builds from the current checkout. The `VERSION` file
+  and the git tag `v<version>` should agree with `<version>`.
+- An image tag is never re-used for different code: bump `VERSION` for every
+  release. `--rebuild` is for rebuilding the same commit only.
+
 ## Releases: deploy and rollback
 
 ```bash
@@ -174,7 +193,9 @@ docker run --rm -v runbook-tracker_evidence:/data -v "$PWD/backups":/backup \
 1. Builds `runbook-tracker/backend:<version>` and `runbook-tracker/frontend:<version>`
    from the current checkout (check out the release tag first). Existing images of
    that tag are re-used unless `--rebuild`.
-2. Starts `db` if needed and waits for it.
+2. Starts `db` if needed, waits for it, and backs it up to
+   `backups/rbt-<timestamp>-pre-deploy-<version>.sql.gz`. If the backup fails the
+   deploy stops with nothing changed.
 3. Replaces `backend`, waits for its readiness check; then replaces `frontend`, waits.
 4. Appends `timestamp|deploy|<version>|<previous>|ok|user` to `deploy/.release-history`.
 
@@ -190,6 +211,21 @@ per component; the UI's SSE stream reconnects by itself.
 **Which version runs?** `start`/`restart` use, in order: `RBT_VERSION` from the shell
 or `deploy/.env` (a pin) → the last successful entry in `deploy/.release-history` →
 the `VERSION` file. Leave `RBT_VERSION` unset unless you deliberately want to pin.
+
+> **Rollback does not undo database migrations.** Automatic rollback and
+> `rbt.sh rollback` switch images only. Flyway migrations the newer backend has
+> already applied stay in the database. Migrations are written to be backward
+> compatible (expand/contract), so the previous version normally runs on the newer
+> schema. If it cannot, or a migration must be undone, restore the pre-deploy
+> backup after rolling back:
+>
+> ```bash
+> ./scripts/rbt.sh rollback --yes
+> ./scripts/rbt.sh restore backups/rbt-<timestamp>-pre-deploy-<version>.sql.gz --yes
+> ```
+>
+> Restoring loses data written after the backup was taken. `rbt.sh restore`
+> takes its own `pre-restore` backup first.
 
 `rollback` switches to the `previous` version of the current history entry. Running
 it twice toggles between the two latest versions. Old images are kept until you run
@@ -235,7 +271,7 @@ it twice toggles between the two latest versions. Old images are kept until you 
 | `Bind for 127.0.0.1:5432 failed: port is already allocated` | Local PostgreSQL or another app uses the port | Change `RBT_DB_HOST_PORT` (or `RBT_FRONTEND_HOST_PORT`/`RBT_BACKEND_HOST_PORT`) in `deploy/.env` |
 | backend `Timed out ... health=starting` | Slow first start (Flyway, demo data) on a busy laptop | `RBT_HEALTH_TIMEOUT=300 ./scripts/rbt.sh start backend`; check `logs backend` |
 | backend `UNHEALTHY`, logs show `Connection refused` / auth failed to db | Wrong DB credentials, or password changed after the volume was created | Postgres keeps the password from first init: revert `RBT_DB_PASSWORD`, or `clean db --volumes` (data loss) |
-| backend logs `FlywayValidateException` | Database from a newer/older schema (e.g. after restore or rollback) | Restore a backup matching the version, or deploy the matching version |
+| backend logs `FlywayValidateException` / fails after a rollback | Schema migrated by a newer version (rollback does not undo migrations) | Restore the `pre-deploy-<version>` backup taken by that deploy, or deploy the newer version again |
 | UI loads but API calls return 502 | backend down or restarting | `./scripts/rbt.sh status`; `./scripts/rbt.sh logs backend` |
 | Live timeline does not update | SSE blocked by a proxy/VPN, or backend restarted | Reload the page; check `/api/v1/runbooks/<id>/stream` in browser dev tools – it should stay open |
 | Upload fails with 413 | File bigger than 20 MB | Limit is set in `frontend/nginx.conf` (`client_max_body_size`) and `RBT_MAX_UPLOAD` – raise both |
