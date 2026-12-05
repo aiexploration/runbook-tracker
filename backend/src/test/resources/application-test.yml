@@ -5,3 +5,7 @@ spring:
     password:
   flyway:
     enabled: true
+
+rbt:
+  evidence:
+    root: ${java.io.tmpdir}/rbt-evidence-test

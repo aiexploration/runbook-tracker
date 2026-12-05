@@ -62,6 +62,7 @@ services:
       RBT_PORT: "8080"
       RBT_CORS_ORIGINS: ${RBT_CORS_ORIGINS:-http://localhost:3000}
       RBT_MAX_UPLOAD: ${RBT_MAX_UPLOAD:-20MB}
+      RBT_MAX_REQUEST: ${RBT_MAX_REQUEST:-210MB}
       RBT_EVIDENCE_ROOT: /data/evidence
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-default}
       JAVA_OPTS: ${RBT_JAVA_OPTS:--XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError}
