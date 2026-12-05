@@ -12,9 +12,12 @@ Items marked **[B]** are blocking: a PR does not merge until they pass.
   domain types hold rules; repositories only persist.
 - [B] Open/closed: new behaviour plugs in (new parser, new rule, new storage) without
   editing existing switch statements.
-- [B] Dependencies point inwards: web → service → domain; no controller or entity imports
-  another feature's internals. Cross-feature calls go through a service interface.
-- No business logic in JPA entities beyond invariants; no entities in API responses (use DTO records).
+- [B] Dependencies point inwards: web → service → domain. Cross-feature calls go through the other
+  feature's service, never its repository. Entities may reference another feature's aggregate
+  root by JPA association (see ADR 0001).
+- [B] Entities never leave the service layer: services return DTO records mapped inside the
+  transaction; controllers never import entities.
+- No business logic in JPA entities beyond invariants.
 - Interfaces exist where there are, or will clearly be, two implementations — not by reflex.
 
 ## Code quality (Google style)
