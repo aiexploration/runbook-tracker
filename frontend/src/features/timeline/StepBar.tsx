@@ -1,5 +1,6 @@
 import type {StepDto} from '../../shared/api/types';
-import {barLook, STATUS_LABELS} from './statusClass';
+import {STATUS_LABELS} from '../steps';
+import {barLook} from './statusClass';
 import styles from './Timeline.module.css';
 
 interface Props {
