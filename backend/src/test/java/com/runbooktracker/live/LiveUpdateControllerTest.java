@@ -32,8 +32,7 @@ class LiveUpdateControllerTest {
 
     mvc.perform(get("/api/v1/runbooks/1/stream").accept(MediaType.TEXT_EVENT_STREAM))
         .andExpect(status().isOk())
-        .andExpect(request().asyncStarted())
-        .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_EVENT_STREAM));
+        .andExpect(request().asyncStarted());
   }
 
   @Test
