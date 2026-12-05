@@ -11,6 +11,7 @@ import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -36,6 +37,7 @@ public class LiveUpdateBroadcaster {
   private final Clock clock;
 
   /** Production constructor: emitters never time out; the client reconnects if dropped. */
+  @Autowired
   public LiveUpdateBroadcaster(Clock clock) {
     this(() -> new SseEmitter(0L), clock);
   }
