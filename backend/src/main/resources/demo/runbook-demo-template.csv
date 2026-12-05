@@ -1,0 +1,29 @@
+Step ID,Title,Team,Owner,Backup owner,Phase,Planned start,Planned end,Depends on,Details,Evidence required
+S-020,Access review,Security,N. Kaur,,Pre-checks,{{T-420}},{{T-360}},,Confirm break-glass accounts and change approvals are in place.,Y
+S-025,Pre-cutover health check,Infra,A. Gomez,B. Hall,Pre-checks,{{T-360}},{{T-270}},,Run the health dashboard and attach a screenshot showing all green.,Y
+S-031,Storage snapshot,Infra,A. Gomez,B. Hall,Freeze and backup,{{T-180}},{{T-90}},S-025,Take array snapshots of all prod LUNs and record snapshot IDs.,Y
+S-033,Notify service desk,L2 support,P. Nair,,Freeze and backup,{{T-210}},{{T-150}},,Send the cutover notice to the service desk distribution list.,
+S-036,Firewall rule change,Network,T. Wong,,Freeze and backup,{{T-150}},{{T-90}},S-020,Apply rule set FW-2026-118 and confirm hit counts.,
+S-039,Disable batch scheduler,Unix,A. Lee,J. Kim,Freeze and backup,{{T-180}},{{T-150}},,Disable the batch scheduler so no job starts during cutover.,
+S-041,Drain MQ queues,Middleware,J. Silva,,Freeze and backup,{{T-120}},{{T-30}},S-039,Stop producers and wait for queue depth 0 on all cutover queues.,
+S-044,Stop app writes,DB,R. Patel,K. Osei,DB migration,{{T-120}},{{T-60}},S-041,Put the app in read-only mode and confirm no write sessions.,
+S-045,Final sync,DB,R. Patel,K. Osei,DB migration,{{T-60}},{{T-30}},S-044,Run the final incremental sync and compare row counts.,Y
+S-047,Switch replica to primary,DB,R. Patel,K. Osei,DB migration,{{T-30}},{{T+0}},S-045,"Promote the replica: confirm lag is 0, run fo_promote.sh, check writes on the new primary, update the CMDB.",Y
+S-048,Repoint connection strings,DB,K. Osei,R. Patel,DB migration,{{T+30}},{{T+90}},S-047,Update the vault secrets for all app datasources and restart pods.,
+S-049,VIP re-pointing,Network,T. Wong,,Network switch,{{T-90}},{{T-30}},S-036,Move the service VIPs to the new load balancer pool.,
+S-050,Smoke test API tier,L3 app,M. Shah,,App cutover,{{T-30}},{{T+60}},S-049,Run the API smoke pack (42 checks) against the new tier and attach the report.,Y
+S-052,Remount NFS shares,Unix,J. Kim,A. Lee,App cutover,{{T+0}},{{T+60}},S-047,Remount NFS shares on app hosts 01-12 from the new filer; check df -h and fstab.,
+S-053,Rotate service credentials,Security,N. Kaur,,App cutover,{{T-30}},{{T+60}},,Rotate all service account passwords and update the vault.,
+S-055,Restart MQ brokers,Middleware,J. Silva,,App cutover,{{T+30}},{{T+90}},S-041,Rolling restart of brokers 1-3 pointing at the new storage.,
+S-058,Retire old load balancer,Infra,A. Gomez,,Network switch,{{T+60}},{{T+180}},S-049,Disable the old LB pool after 30 minutes with no traffic.,
+S-060,DNS cutover,Network,T. Wong,,Network switch,{{T+90}},{{T+150}},S-049,Change the CNAMEs to the new VIPs with a 60s TTL.,Y
+S-061,App start-up checks,L3 app,M. Shah,,Validation,{{T+120}},{{T+210}},S-048 S-052,Start the app tier and check all health endpoints.,Y
+S-062,Hypercare watch,L2 support,P. Nair,,Validation,{{T+180}},{{T+300}},S-061,Watch error rates and incident queue; escalate anything P2 or above.,
+S-064,Vulnerability scan,Security,N. Kaur,,Validation,{{T+150}},{{T+210}},S-061,Run the external scan against the new endpoints.,
+S-066,Re-enable cron jobs,Unix,A. Lee,,Validation,{{T+120}},{{T+180}},S-061,Re-enable the batch scheduler and cron jobs.,
+S-070,Backup policy update,Infra,A. Gomez,,Handover,{{T+240}},{{T+330}},S-061,Point the backup policies at the new storage.,
+S-072,Index rebuild,DB,R. Patel,,Handover,{{T+270}},{{T+390}},S-061,Rebuild fragmented indexes on the top 20 tables.,
+S-075,Batch catch-up run,L3 app,M. Shah,,Handover,{{T+330}},{{T+420}},S-066,Run the catch-up batch for the freeze window.,
+S-080,Business sign-off,L2 support,P. Nair,,Handover,{{T+420}},{{T+540}},S-062 S-075,Collect sign-off from each business owner.,Y
+S-085,Decommission old MQ,Middleware,J. Silva,,Decommission,{{T+600}},{{T+690}},S-080,Shut down and archive the old brokers.,
+S-090,Old DC power-down,Infra,A. Gomez,B. Hall,Decommission,{{T+900}},{{T+1020}},S-085,Power down the old racks per the facilities plan.,
