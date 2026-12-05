@@ -55,6 +55,7 @@ export interface StepDto {
   allowedActions: StepAction[];
   statusComment: string | null;
   dependsOn: string[];
+  evidenceRequired: boolean;
   version: number;
 }
 

@@ -1,0 +1,12 @@
+.section { margin: 8px 0; }
+.heading { font-size: 12px; margin: 0 0 4px; }
+.needed { color: var(--danger-text); font-weight: 400; }
+.ok { color: var(--muted); font-weight: 400; }
+.drop { display: block; border: 1px dashed var(--border); border-radius: 6px; padding: 10px; text-align: center; color: var(--muted); cursor: pointer; font-size: 12px; }
+.dragging { border-color: var(--accent); color: var(--fg); }
+.input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.list { list-style: none; padding: 0; margin: 6px 0 0; font-size: 12px; }
+.list li { padding: 3px 0; border-bottom: 1px solid var(--line); }
+.list a { color: var(--accent); }
+.meta { color: var(--muted); }
+.error { color: var(--danger-text); font-size: 12px; margin: 4px 0; }
