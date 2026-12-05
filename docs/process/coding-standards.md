@@ -5,11 +5,13 @@
   `google-java-format` through the Spotless Maven plugin. Run `mvn spotless:apply`.
 - Package by feature: `com.runbooktracker.<feature>` with `web`, `service`, `domain`,
   `persistence` sub-packages where a feature is big enough to need them.
-- DTOs are Java `record`s. Entities never leave the service layer.
+- DTOs are Java `record`s. Entities never leave the service layer; services map to DTOs inside
+  the transaction. Cross-feature JPA associations are allowed for aggregate roots (ADR 0001).
 - Constructor injection only; fields `private final`. No field injection, no Lombok.
 - `Clock` is injected wherever time matters, so tests control "now".
-- Exceptions: throw `NotFoundException`, `InvalidRequestException` or
-  `IllegalStateTransitionException`; `GlobalExceptionHandler` maps them to `ApiError`.
+- Exceptions: throw `NotFoundException` (404), `InvalidRequestException` (400) or a
+  `ConflictException` (409) such as `IllegalStepTransitionException`; `GlobalExceptionHandler`
+  maps them to `ApiError` with a stable code.
 
 ## TypeScript (frontend)
 - Google TypeScript style as a base: `const` by default, no `any`, named exports,
