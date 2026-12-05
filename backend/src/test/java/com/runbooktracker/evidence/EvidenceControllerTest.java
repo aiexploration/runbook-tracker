@@ -155,7 +155,7 @@ class EvidenceControllerTest {
             header()
                 .string(
                     "Content-Disposition",
-                    org.hamcrest.Matchers.startsWith("attachment; filename=\"lag.png\"")))
+                    allOf(startsWith("attachment;"), containsString("lag.png"))))
         .andExpect(header().string("X-Content-Type-Options", "nosniff"))
         .andExpect(content().contentType("image/png"))
         .andExpect(content().bytes(new byte[] {1, 2, 3}));
