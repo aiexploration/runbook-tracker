@@ -20,6 +20,9 @@ open http://localhost:3000
 ./scripts/rbt.sh stop all
 ```
 
+`./scripts/rbt.sh --help` lists every command (status, logs, test, deploy, rollback,
+backup, restore, clean); see the [operations guide](docs/operations/operations-guide.md).
+
 The `demo` profile is on by default locally: it loads `samples/runbook-sample.csv`
 with times placed around "now", so the timeline has live data straight away.
 

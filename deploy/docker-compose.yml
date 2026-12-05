@@ -1,0 +1,136 @@
+# Runbook Tracker - local / single-host stack.
+#
+# Settings come from deploy/.env (copy deploy/env/.env.example; scripts/rbt.sh does
+# this on first run). Use the scripts rather than calling compose directly:
+#
+#   ./scripts/rbt.sh build all && ./scripts/rbt.sh start all
+#
+# Without deploy/.env the backend runs the "default" Spring profile; the local
+# "demo" profile is switched on in deploy/env/.env.example only.
+#
+# Direct use:  docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
+
+name: ${COMPOSE_PROJECT_NAME:-runbook-tracker}
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${RBT_DB_NAME:-runbook}
+      POSTGRES_USER: ${RBT_DB_USER:-runbook}
+      POSTGRES_PASSWORD: ${RBT_DB_PASSWORD:-runbook}
+      TZ: UTC
+    volumes:
+      - rbt-db-data:/var/lib/postgresql/data
+    ports:
+      - "${RBT_BIND_ADDRESS:-127.0.0.1}:${RBT_DB_HOST_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - rbt-net
+    logging: *default-logging
+
+  backend:
+    image: runbook-tracker/backend:${RBT_VERSION:-0.1.0}
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+      args:
+        VERSION: ${RBT_VERSION:-0.1.0}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      RBT_DB_URL: ${RBT_DB_URL:-jdbc:postgresql://db:5432/${RBT_DB_NAME:-runbook}}
+      RBT_DB_USER: ${RBT_DB_USER:-runbook}
+      RBT_DB_PASSWORD: ${RBT_DB_PASSWORD:-runbook}
+      RBT_PORT: "8080"
+      RBT_CORS_ORIGINS: ${RBT_CORS_ORIGINS:-http://localhost:3000}
+      RBT_MAX_UPLOAD: ${RBT_MAX_UPLOAD:-20MB}
+      RBT_EVIDENCE_ROOT: /data/evidence
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-default}
+      JAVA_OPTS: ${RBT_JAVA_OPTS:--XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError}
+      TZ: UTC
+    volumes:
+      - rbt-evidence:/data/evidence
+    ports:
+      - "${RBT_BIND_ADDRESS:-127.0.0.1}:${RBT_BACKEND_HOST_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health/readiness >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    # Spring Boot graceful shutdown needs time to drain in-flight requests.
+    stop_grace_period: 40s
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: ${RBT_BACKEND_MEM_LIMIT:-1g}
+    networks:
+      - rbt-net
+    logging: *default-logging
+
+  frontend:
+    image: runbook-tracker/frontend:${RBT_VERSION:-0.1.0}
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+      args:
+        VERSION: ${RBT_VERSION:-0.1.0}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${RBT_BIND_ADDRESS:-127.0.0.1}:${RBT_FRONTEND_HOST_PORT:-3000}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    # Lets the non-root nginx user bind port 80 inside the container.
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 0
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: ${RBT_FRONTEND_MEM_LIMIT:-128m}
+    networks:
+      - rbt-net
+    logging: *default-logging
+
+networks:
+  rbt-net:
+    name: ${COMPOSE_PROJECT_NAME:-runbook-tracker}_net
+    driver: bridge
+
+volumes:
+  rbt-db-data:
+    name: ${COMPOSE_PROJECT_NAME:-runbook-tracker}_db-data
+  rbt-evidence:
+    name: ${COMPOSE_PROJECT_NAME:-runbook-tracker}_evidence

@@ -1,0 +1,120 @@
+name: Docker
+
+# Builds both images and smoke-tests the full compose stack (db, backend, frontend)
+# through the nginx front door, exactly as a laptop runs it.
+
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - 'deploy/**'
+      - 'VERSION'
+      - '.github/workflows/docker.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - 'deploy/**'
+      - 'VERSION'
+      - '.github/workflows/docker.yml'
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COMPOSE_FILE: deploy/docker-compose.yml
+  COMPOSE_ENV: deploy/env/.env.example
+  # The SSE endpoint (RBT-16) and demo data are not on main yet: a failing SSE
+  # check only warns. Set to 'true' once both are merged.
+  SSE_REQUIRED: 'false'
+
+jobs:
+  smoke:
+    name: Build images and smoke-test compose stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        run: echo "RBT_VERSION=$(tr -d ' \t\r\n' < VERSION)" >> "$GITHUB_ENV"
+
+      - name: Validate compose file
+        run: docker compose -f "$COMPOSE_FILE" --env-file "$COMPOSE_ENV" config --quiet
+
+      - name: Build backend image
+        run: >
+          docker build --build-arg VERSION="$RBT_VERSION"
+          -t "runbook-tracker/backend:$RBT_VERSION" backend
+
+      - name: Build frontend image
+        run: >
+          docker build --build-arg VERSION="$RBT_VERSION"
+          -t "runbook-tracker/frontend:$RBT_VERSION" frontend
+
+      - name: Images run as non-root
+        run: |
+          for c in backend frontend; do
+            user=$(docker image inspect -f '{{.Config.User}}' "runbook-tracker/$c:$RBT_VERSION")
+            echo "$c image user: '${user}'"
+            case "$user" in ''|root|0|0:*|root:*) echo "::error::$c image runs as root"; exit 1 ;; esac
+          done
+
+      - name: Start stack and wait for health
+        run: >
+          docker compose -f "$COMPOSE_FILE" --env-file "$COMPOSE_ENV"
+          up -d --no-build --wait --wait-timeout 300
+
+      - name: Show stack
+        if: always()
+        run: docker compose -f "$COMPOSE_FILE" --env-file "$COMPOSE_ENV" ps
+
+      - name: Smoke test through nginx (localhost:3000)
+        run: |
+          set -euo pipefail
+          check() {
+            echo "--- GET $1"
+            curl -fsS --retry 5 --retry-delay 2 --retry-all-errors "$1"
+            echo
+          }
+          check http://localhost:3000/healthz
+          check http://localhost:3000/actuator/health
+          check http://localhost:3000/api/v1/teams
+          echo "--- GET / (SPA index)"
+          curl -fsS http://localhost:3000/ | grep -qi '<div id="root"' && echo "index.html served"
+
+      - name: Processes inside containers are non-root
+        run: |
+          for c in backend frontend; do
+            uid=$(docker compose -f "$COMPOSE_FILE" --env-file "$COMPOSE_ENV" exec -T "$c" id -u)
+            echo "$c uid=$uid"
+            [ "$uid" != "0" ] || { echo "::error::$c runs as root"; exit 1; }
+          done
+
+      - name: SSE stream through nginx
+        run: |
+          set -uo pipefail
+          url=http://localhost:3000/api/v1/runbooks/1/stream
+          # curl exits 28 when -m expires on an open stream; that is the success case.
+          headers=$(curl -sS -N -m 5 -D - -o /dev/null -H 'Accept: text/event-stream' "$url" || true)
+          echo "$headers"
+          status=$(printf '%s\n' "$headers" | awk 'toupper($1) ~ /^HTTP/ { s = $2 } END { print s }')
+          if [ "$status" = "200" ]; then
+            echo "SSE stream answered 200"
+          elif [ "$SSE_REQUIRED" = "true" ]; then
+            echo "::error::SSE stream returned HTTP '${status:-none}'"
+            exit 1
+          else
+            echo "::warning::SSE stream returned HTTP '${status:-none}' (tolerated until RBT-16 and demo data are on main)"
+          fi
+
+      - name: Container logs
+        if: failure()
+        run: docker compose -f "$COMPOSE_FILE" --env-file "$COMPOSE_ENV" logs --no-color --timestamps
+
+      - name: Tear down
+        if: always()
+        run: docker compose -f "$COMPOSE_FILE" --env-file "$COMPOSE_ENV" down -v --remove-orphans

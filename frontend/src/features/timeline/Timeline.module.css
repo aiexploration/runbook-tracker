@@ -47,3 +47,9 @@
 .clock { margin-left: auto; color: var(--danger-text); font-weight: 600; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin: 6px 0; }
 .error { color: var(--danger-text); font-size: 12px; }
+.popover {
+  position: absolute; z-index: 6; display: flex; gap: 6px; align-items: center; padding: 5px;
+  background: var(--popover); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .25); white-space: nowrap;
+}
+.popoverTitle { font-size: 11px; margin: 0 4px; }

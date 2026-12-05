@@ -1,0 +1,13 @@
+# Keep the build context small and free of local state / secrets.
+node_modules/
+dist/
+coverage/
+.vite/
+*.log
+.DS_Store
+.idea/
+.vscode/
+.env
+.env.*
+Dockerfile
+.dockerignore
