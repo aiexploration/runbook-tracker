@@ -24,6 +24,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
 @WebMvcTest(EvidenceController.class)
 @Import(ClockConfig.class)
@@ -107,12 +108,12 @@ class EvidenceControllerTest {
   void elevenFilesArePassedThroughAndRejected() throws Exception {
     when(service.upload(eq(7L), argThat(list -> list.size() == 11), any()))
         .thenThrow(new InvalidRequestException("Upload at most 10 files at a time"));
-    var request = multipart("/api/v1/steps/7/evidence").header("X-User", "r.patel");
+    MockMultipartHttpServletRequestBuilder request = multipart("/api/v1/steps/7/evidence");
     for (int i = 0; i < 11; i++) {
       request.file(new MockMultipartFile("files", "f" + i + ".txt", "text/plain", new byte[] {1}));
     }
 
-    mvc.perform(request)
+    mvc.perform(request.header("X-User", "r.patel"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.message").value("Upload at most 10 files at a time"));
   }
