@@ -88,9 +88,7 @@ public class DemoDataLoader {
       log.warn("Demo data was not loaded: {}", result.errors());
       return;
     }
-    steps
-        .findByRunbookIdOrderByPlannedStartAscCodeAsc(result.runbookId())
-        .forEach(step -> setDemoStatus(step, now));
+    queries.stepsInWindow(result.runbookId(), null, null).forEach(step -> setDemoStatus(step, now));
     log.info("Loaded demo runbook {} with {} steps", result.runbookId(), result.stepCount());
   }
 
