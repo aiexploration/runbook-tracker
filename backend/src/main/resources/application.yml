@@ -16,7 +16,7 @@ spring:
   servlet:
     multipart:
       max-file-size: ${RBT_MAX_UPLOAD:20MB}
-      max-request-size: ${RBT_MAX_UPLOAD:20MB}
+      max-request-size: ${RBT_MAX_REQUEST:210MB}
 
 server:
   port: ${RBT_PORT:8080}
