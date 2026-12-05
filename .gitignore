@@ -19,3 +19,5 @@ deploy/.env
 deploy/data/
 evidence-store/
 backups/
+deploy/.release-history
+deploy/.rbt.lock/
