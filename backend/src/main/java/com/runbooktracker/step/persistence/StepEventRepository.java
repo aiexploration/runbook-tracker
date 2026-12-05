@@ -7,5 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 /** Persistence for the append-only {@link StepEvent} audit trail. */
 public interface StepEventRepository extends JpaRepository<StepEvent, Long> {
 
-  List<StepEvent> findByStepIdOrderByOccurredAtDesc(Long stepId);
+  /** Newest first; id breaks ties between events with the same timestamp. */
+  List<StepEvent> findByStepIdOrderByOccurredAtDescIdDesc(Long stepId);
 }
