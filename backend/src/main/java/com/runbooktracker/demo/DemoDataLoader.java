@@ -3,10 +3,11 @@ package com.runbooktracker.demo;
 import com.runbooktracker.common.SupportedZone;
 import com.runbooktracker.importer.ImportResult;
 import com.runbooktracker.importer.ImportService;
-import com.runbooktracker.runbook.RunbookRepository;
-import com.runbooktracker.step.domain.Step;
+import com.runbooktracker.runbook.RunbookService;
 import com.runbooktracker.step.domain.StepAction;
-import com.runbooktracker.step.persistence.StepRepository;
+import com.runbooktracker.step.service.StepCatalogService;
+import com.runbooktracker.step.service.StepDto;
+import com.runbooktracker.step.service.StepQueryService;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -48,23 +49,31 @@ public class DemoDataLoader {
       Map.of("S-039", "Scheduler lock held by the month-end job");
   private static final Set<String> SKIPPED = Set.of("S-033");
 
+  private static final String ACTOR = "demo";
+
   private final ImportService imports;
-  private final RunbookRepository runbooks;
-  private final StepRepository steps;
+  private final RunbookService runbooks;
+  private final StepQueryService queries;
+  private final StepCatalogService catalog;
   private final Clock clock;
 
   public DemoDataLoader(
-      ImportService imports, RunbookRepository runbooks, StepRepository steps, Clock clock) {
+      ImportService imports,
+      RunbookService runbooks,
+      StepQueryService queries,
+      StepCatalogService catalog,
+      Clock clock) {
     this.imports = imports;
     this.runbooks = runbooks;
-    this.steps = steps;
+    this.queries = queries;
+    this.catalog = catalog;
     this.clock = clock;
   }
 
   @EventListener(ApplicationReadyEvent.class)
   @Transactional
   public void load() throws IOException {
-    if (runbooks.count() > 0) {
+    if (runbooks.hasAny()) {
       return;
     }
     Instant now = Instant.now(clock);
@@ -100,21 +109,24 @@ public class DemoDataLoader {
     return new ByteArrayInputStream(out.toString().getBytes(StandardCharsets.UTF_8));
   }
 
-  private static void setDemoStatus(Step step, Instant now) {
-    String code = step.getCode();
-    Instant start = step.getPlannedStart();
-    Instant end = step.getPlannedEnd();
+  private void setDemoStatus(StepDto step, Instant now) {
+    String code = step.code();
+    Long id = step.id();
+    Instant start = step.plannedStart();
+    Instant end = step.plannedEnd();
     if (SKIPPED.contains(code)) {
-      step.apply(StepAction.SKIP, "Service desk already informed by the change board", start);
+      catalog.recordHistory(
+          id, StepAction.SKIP, "Already informed by the change board", start, ACTOR);
     } else if (POSTPONED.containsKey(code)) {
-      step.apply(StepAction.START, null, start);
-      step.apply(StepAction.POSTPONE, POSTPONED.get(code), start.plusSeconds(600));
+      catalog.recordHistory(id, StepAction.START, null, start, ACTOR);
+      catalog.recordHistory(
+          id, StepAction.POSTPONE, POSTPONED.get(code), start.plusSeconds(600), ACTOR);
     } else if (!end.isAfter(now) && !"S-047".equals(code)) {
-      step.apply(StepAction.START, null, start);
+      catalog.recordHistory(id, StepAction.START, null, start, ACTOR);
       Instant done = COMPLETED_LATE.contains(code) ? end.plusSeconds(1200) : end.minusSeconds(300);
-      step.apply(StepAction.COMPLETE, null, done);
+      catalog.recordHistory(id, StepAction.COMPLETE, null, done, ACTOR);
     } else if (!start.isAfter(now)) {
-      step.apply(StepAction.START, null, start);
+      catalog.recordHistory(id, StepAction.START, null, start, ACTOR);
     }
   }
 }
