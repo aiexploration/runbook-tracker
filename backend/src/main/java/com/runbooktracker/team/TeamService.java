@@ -1,5 +1,6 @@
 package com.runbooktracker.team;
 
+import com.runbooktracker.common.NotFoundException;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +29,22 @@ public class TeamService {
               int order = (int) teams.count();
               return teams.save(new Team(name.strip(), TeamColourPalette.colourFor(order), order));
             });
+  }
+
+  /** Changes a team's colour. */
+  @Transactional
+  public TeamDto changeColour(Long teamId, String colour) {
+    Team team = teams.findById(teamId).orElseThrow(() -> new NotFoundException("Team", teamId));
+    team.changeColour(colour);
+    return TeamDto.from(team);
+  }
+
+  /** Puts every team back to its default colour (by display order). */
+  @Transactional
+  public List<TeamDto> resetColours() {
+    List<Team> all = teams.findAllByOrderByDisplayOrderAscNameAsc();
+    all.forEach(t -> t.changeColour(TeamColourPalette.colourFor(t.getDisplayOrder())));
+    return all.stream().map(TeamDto::from).toList();
   }
 
   public List<TeamDto> list() {
