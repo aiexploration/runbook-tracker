@@ -23,6 +23,10 @@ open http://localhost:3000
 The `demo` profile is on by default locally: it loads `samples/runbook-sample.csv`
 with times placed around "now", so the timeline has live data straight away.
 
+## Releases
+
+- [v0.1.0 release notes](docs/release-notes/v0.1.0.md): what's in it, and how to deploy, verify, stop and roll back locally.
+
 ## Repository layout
 
 ```
