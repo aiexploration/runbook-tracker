@@ -28,14 +28,16 @@ class ParserTest {
 
   @Test
   void csvHandlesBomQuotesAndBlankRows() throws Exception {
-    String text = "﻿Step ID,Title\nS-001,\"Stop writes, then sync\"\n,\nS-002,DNS\n";
+    String text = "\uFEFFStep ID,Title\nS-001,\"Stop writes, then sync\"\n,\n\nS-002,DNS\n";
 
-    List<Map<String, String>> rows =
-        csv.parse(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
+    List<RawRow> rows = csv.parse(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
 
     assertThat(rows).hasSize(2);
-    assertThat(rows.get(0)).containsEntry("Step ID", "S-001");
-    assertThat(rows.get(0)).containsEntry("Title", "Stop writes, then sync");
+    assertThat(rows.get(0).values()).containsEntry("Step ID", "S-001");
+    assertThat(rows.get(0).values()).containsEntry("Title", "Stop writes, then sync");
+    assertThat(rows.get(0).rowNumber()).isEqualTo(2);
+    // Two blank lines are skipped but still counted, so the row number matches the file.
+    assertThat(rows.get(1).rowNumber()).isEqualTo(5);
   }
 
   @Test
