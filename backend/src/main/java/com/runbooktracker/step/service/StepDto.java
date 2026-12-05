@@ -30,4 +30,5 @@ public record StepDto(
     List<StepAction> allowedActions,
     String statusComment,
     List<String> dependsOn,
+    boolean evidenceRequired,
     long version) {}

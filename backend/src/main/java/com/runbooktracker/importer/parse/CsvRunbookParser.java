@@ -25,7 +25,7 @@ public class CsvRunbookParser implements RunbookFileParser {
           .builder()
           .setHeader()
           .setSkipHeaderRecord(true)
-          .setIgnoreEmptyLines(true)
+          .setIgnoreEmptyLines(false)
           .setTrim(true)
           .build();
 
@@ -35,20 +35,22 @@ public class CsvRunbookParser implements RunbookFileParser {
   }
 
   @Override
-  public List<Map<String, String>> parse(InputStream in) throws IOException {
+  public List<RawRow> parse(InputStream in) throws IOException {
     try (Reader reader =
             new InputStreamReader(
                 BOMInputStream.builder().setInputStream(in).get(), StandardCharsets.UTF_8);
         CSVParser parser = FORMAT.parse(reader)) {
       List<String> headers = parser.getHeaderNames();
-      List<Map<String, String>> rows = new ArrayList<>();
+      List<RawRow> rows = new ArrayList<>();
+      int rowNumber = 1; // the header row
       for (CSVRecord record : parser) {
+        rowNumber++;
         Map<String, String> row = new LinkedHashMap<>();
         for (String header : headers) {
           row.put(header, record.isSet(header) ? record.get(header) : "");
         }
         if (row.values().stream().anyMatch(v -> !v.isBlank())) {
-          rows.add(row);
+          rows.add(new RawRow(rowNumber, row));
         }
       }
       return rows;

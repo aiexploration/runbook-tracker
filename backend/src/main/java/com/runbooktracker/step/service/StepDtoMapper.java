@@ -37,6 +37,7 @@ public class StepDtoMapper {
         StepStateMachine.allowedActions(step.getStatus()).stream().sorted().toList(),
         step.getStatusComment(),
         step.getDependsOn().stream().map(Step::getCode).sorted(Comparator.naturalOrder()).toList(),
+        step.isEvidenceRequired(),
         step.getVersion());
   }
 

@@ -1,0 +1,49 @@
+.panel { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.labels { width: 110px; flex: none; border-right: 1px solid var(--line); background: var(--panel); }
+.label { height: 36px; line-height: 36px; padding-left: 8px; font-size: 12px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.swatch { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+.scroller { flex: 1; overflow-x: auto; position: relative; }
+.content { position: relative; }
+.row { position: absolute; left: 0; right: 0; height: 36px; border-bottom: 1px solid var(--line); }
+.gridMinor, .gridMajor { position: absolute; bottom: 0; border-left: 1px solid var(--grid-minor); }
+.gridMinor { top: 24px; }
+.gridMajor { top: 14px; border-left-color: var(--grid-major); }
+.gridLabel { position: absolute; top: 2px; font-size: 10px; color: var(--muted); padding-left: 3px; white-space: nowrap; }
+.now { position: absolute; top: 0; bottom: 0; border-left: 2px dotted var(--now-line); z-index: 3; pointer-events: none; }
+.nowLabel { position: absolute; bottom: 0; left: 3px; background: var(--now-line); color: #fff; font-size: 10px; padding: 0 4px; border-radius: 3px; }
+
+.bar {
+  position: absolute; height: 26px; padding: 0 6px; font-size: 11px; line-height: 24px; text-align: left;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid rgba(128, 128, 128, .25);
+  border-radius: 5px;
+}
+.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Upcoming: a pastel of the team colour. */
+.upcoming { background: color-mix(in srgb, var(--team) var(--upcoming-mix), var(--bg)); color: var(--upcoming-text); }
+
+/* Started: light orange, orange text, slow blink. */
+.started {
+  background: var(--status-started-fill); color: var(--status-started-text); font-weight: 600;
+  border: 1.5px solid var(--status-started-text); border-left: 4px solid var(--team);
+  animation: blink 2.4s ease-in-out infinite;
+}
+@keyframes blink { 50% { opacity: .4; } }
+
+/* Done: faded with a watermark stripe so live work stands out. */
+.done, .doneLate, .skipped {
+  background-image: repeating-linear-gradient(135deg, var(--stripe) 0 5px, transparent 5px 10px);
+  opacity: .6;
+}
+.done { background-color: var(--status-completed-fill); color: var(--status-completed-text); }
+.doneLate { background-color: var(--status-completed-late-fill); color: var(--status-completed-late-text); }
+.skipped { background-color: var(--status-skipped-fill); color: var(--status-skipped-text); text-decoration: line-through; }
+
+/* Needs attention: overdue and postponed share red; failed is darker. */
+.alert { background: var(--status-overdue-fill); color: var(--status-overdue-text); }
+.failed { background: var(--status-failed-fill); color: var(--status-failed-text); }
+
+.toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.clock { margin-left: auto; color: var(--danger-text); font-weight: 600; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin: 6px 0; }
+.error { color: var(--danger-text); font-size: 12px; }

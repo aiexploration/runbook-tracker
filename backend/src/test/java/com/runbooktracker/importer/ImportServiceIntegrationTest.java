@@ -73,7 +73,9 @@ class ImportServiceIntegrationTest {
             "Row 3: missing owner",
             "Row 3: planned end 'soon' is not a date and time I can read",
             "Row 3: step code S-001 already used on row 2",
-            "Row 3: depends on S-404, which is not in the file");
+            "Row 3: depends on S-404, which is not in the file",
+            // A blank line sits before this row; its number must still match the file.
+            "Row 5: planned end is not after planned start");
   }
 
   @Test

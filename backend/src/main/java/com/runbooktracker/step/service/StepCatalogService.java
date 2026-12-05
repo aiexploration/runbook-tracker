@@ -1,10 +1,16 @@
 package com.runbooktracker.step.service;
 
+import com.runbooktracker.common.NotFoundException;
 import com.runbooktracker.runbook.Runbook;
 import com.runbooktracker.step.domain.RunbookStepDetail;
 import com.runbooktracker.step.domain.Step;
+import com.runbooktracker.step.domain.StepAction;
+import com.runbooktracker.step.domain.StepEvent;
+import com.runbooktracker.step.domain.StepStatus;
 import com.runbooktracker.step.persistence.RunbookStepDetailRepository;
+import com.runbooktracker.step.persistence.StepEventRepository;
 import com.runbooktracker.step.persistence.StepRepository;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,10 +23,13 @@ public class StepCatalogService {
 
   private final StepRepository steps;
   private final RunbookStepDetailRepository details;
+  private final StepEventRepository events;
 
-  public StepCatalogService(StepRepository steps, RunbookStepDetailRepository details) {
+  public StepCatalogService(
+      StepRepository steps, RunbookStepDetailRepository details, StepEventRepository events) {
     this.steps = steps;
     this.details = details;
+    this.events = events;
   }
 
   /**
@@ -55,6 +64,19 @@ public class StepCatalogService {
     List<Step> saved = steps.saveAll(byCode.values());
     details.saveAll(newSteps.stream().map(n -> detailOf(runbook, n)).toList());
     return saved;
+  }
+
+  /**
+   * Records something that already happened to a step, at the time it happened: used to load actual
+   * times from a file (and by the local demo data). Goes through the same state machine and writes
+   * the same audit event as a live action.
+   */
+  @Transactional
+  public void recordHistory(
+      Long stepId, StepAction action, String comment, Instant at, String actor) {
+    Step step = steps.findById(stepId).orElseThrow(() -> new NotFoundException("Step", stepId));
+    StepStatus before = step.apply(action, comment, at);
+    events.save(StepEvent.statusChanged(stepId, before, step.getStatus(), actor, comment, at));
   }
 
   private static RunbookStepDetail detailOf(Runbook runbook, NewStep n) {

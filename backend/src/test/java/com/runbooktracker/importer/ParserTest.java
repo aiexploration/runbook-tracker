@@ -7,12 +7,12 @@ import com.runbooktracker.common.InvalidRequestException;
 import com.runbooktracker.importer.parse.CsvRunbookParser;
 import com.runbooktracker.importer.parse.ExcelRunbookParser;
 import com.runbooktracker.importer.parse.ParserRegistry;
+import com.runbooktracker.importer.parse.RawRow;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.Row;
@@ -56,14 +56,21 @@ class ParserTest {
       when.setCellStyle(dateStyle);
       when.setCellValue(LocalDateTime.of(2026, 12, 4, 9, 30));
       sheet.createRow(2);
+      Row later = sheet.createRow(3);
+      later.createCell(0).setCellValue("S-002");
+      later.createCell(1).setCellFormula("DATE(2026,12,4)+TIME(10,0,0)");
+      later.getCell(1).setCellStyle(dateStyle);
       wb.write(out);
       file = out.toByteArray();
     }
 
-    List<Map<String, String>> rows = excel.parse(new ByteArrayInputStream(file));
+    List<RawRow> rows = excel.parse(new ByteArrayInputStream(file));
 
-    assertThat(rows).hasSize(1);
-    assertThat(rows.get(0)).containsEntry("Planned start", "2026-12-04 09:30");
+    assertThat(rows).hasSize(2);
+    assertThat(rows.get(0).values()).containsEntry("Planned start", "2026-12-04 09:30");
+    assertThat(rows.get(0).rowNumber()).isEqualTo(2);
+    assertThat(rows.get(1).rowNumber()).isEqualTo(4);
+    assertThat(rows.get(1).values()).containsEntry("Step ID", "S-002");
   }
 
   @Test

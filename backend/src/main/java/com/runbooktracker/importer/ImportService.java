@@ -2,6 +2,8 @@ package com.runbooktracker.importer;
 
 import com.runbooktracker.common.InvalidRequestException;
 import com.runbooktracker.importer.parse.ParserRegistry;
+import com.runbooktracker.importer.parse.RawRow;
+import com.runbooktracker.importer.parse.RunbookFileParser;
 import com.runbooktracker.importer.rule.ImportRule;
 import com.runbooktracker.importer.rule.ValidationReport;
 import com.runbooktracker.runbook.Phase;
@@ -69,7 +71,7 @@ public class ImportService {
   @Transactional
   public ImportResult importFile(
       String fileName, InputStream content, String runbookName, ZoneId zone, boolean dryRun) {
-    List<Map<String, String>> raw = parse(fileName, content);
+    List<RawRow> raw = parse(fileName, content);
     List<ImportRow> rows = new RowMapper(zone).map(raw);
 
     ValidationReport report = new ValidationReport();
@@ -98,14 +100,14 @@ public class ImportService {
         runbook.getId(), true, rows.size(), teamCount, phaseCount, List.of(), report.warnings());
   }
 
-  private List<Map<String, String>> parse(String fileName, InputStream content) {
+  private List<RawRow> parse(String fileName, InputStream content) {
+    RunbookFileParser parser = parsers.forFile(fileName);
     try {
-      return parsers.forFile(fileName).parse(content);
+      return parser.parse(content);
     } catch (IOException | RuntimeException e) {
-      if (e instanceof InvalidRequestException invalid) {
-        throw invalid;
-      }
-      throw new InvalidRequestException("Could not read the file: " + e.getMessage());
+      log.warn("Could not parse {}: {}", fileName, e.toString());
+      throw new InvalidRequestException(
+          "Could not read the file. Check it is a valid CSV or Excel file with a header row.");
     }
   }
 

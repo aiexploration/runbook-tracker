@@ -42,6 +42,14 @@ public class RunbookService {
     return RunbookDto.from(require(id));
   }
 
+  public boolean hasAny() {
+    return runbooks.count() > 0;
+  }
+
+  public boolean exists(Long id) {
+    return runbooks.existsById(id);
+  }
+
   /** Throws {@link NotFoundException} unless the runbook exists. For use by other features. */
   public void requireExists(Long id) {
     if (!runbooks.existsById(id)) {
