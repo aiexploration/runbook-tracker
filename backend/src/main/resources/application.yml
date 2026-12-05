@@ -17,9 +17,6 @@ spring:
     multipart:
       max-file-size: ${RBT_MAX_UPLOAD:20MB}
       max-request-size: ${RBT_MAX_UPLOAD:20MB}
-  mvc:
-    async:
-      request-timeout: -1
 
 server:
   port: ${RBT_PORT:8080}
@@ -34,6 +31,9 @@ management:
     health:
       probes:
         enabled: true
+      group:
+        readiness:
+          include: readinessState,db
 
 rbt:
   cors:
