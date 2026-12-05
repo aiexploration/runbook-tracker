@@ -15,6 +15,9 @@ const teams: TeamDto[] = [
 function renderGrid(steps: StepDto[], now = FROM + 2 * HOUR, onSelect = vi.fn()): void {
   render(
     <TimelineGrid
+      runbookId={1}
+      popoverOpen={false}
+      onClosePopover={vi.fn()}
       win={{from: FROM, to: FROM + 8 * HOUR, zone: 'UTC', gridMinutes: 30}}
       now={now}
       teams={teams}

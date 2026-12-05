@@ -3,7 +3,7 @@ import type {RunbookDto} from '../../shared/api/types';
 import {useNow} from '../../shared/time/useNow';
 import {useLiveUpdates} from '../live';
 import {useStepsInWindow, useTeams} from '../steps';
-import {defaultWindow, type TimelineWindow} from './layout';
+import type {TimelineWindow} from './layout';
 import {Legend} from './Legend';
 import {TimelineGrid} from './TimelineGrid';
 import {TimelineToolbar} from './TimelineToolbar';
@@ -13,12 +13,14 @@ interface Props {
   runbook: RunbookDto;
   selectedStepId: number | null;
   onSelect: (stepId: number) => void;
+  win: TimelineWindow;
+  onWindowChange: (win: TimelineWindow) => void;
 }
 
-/** The live timeline for one runbook: toolbar, legend and grid. */
-export function TimelineScreen({runbook, selectedStepId, onSelect}: Props): JSX.Element {
+/** The live timeline for one runbook: toolbar, legend, grid and on-bar actions. */
+export function TimelineScreen({runbook, selectedStepId, onSelect, win, onWindowChange}: Props): JSX.Element {
   const now = useNow();
-  const [win, setWin] = useState<TimelineWindow>(() => defaultWindow(Date.now()));
+  const [popoverOpen, setPopoverOpen] = useState(false);
   const teams = useTeams();
   const steps = useStepsInWindow(runbook.id, win.from, win.to);
   useLiveUpdates(runbook.id);
@@ -27,7 +29,7 @@ export function TimelineScreen({runbook, selectedStepId, onSelect}: Props): JSX.
     <section aria-label="Timeline">
       <TimelineToolbar
         win={win}
-        onChange={setWin}
+        onChange={onWindowChange}
         now={now}
         runbookWindow={{start: Date.parse(runbook.windowStart), end: Date.parse(runbook.windowEnd)}}
       />
@@ -38,12 +40,18 @@ export function TimelineScreen({runbook, selectedStepId, onSelect}: Props): JSX.
         </p>
       )}
       <TimelineGrid
+        runbookId={runbook.id}
         win={win}
         now={now}
         teams={teams.data ?? []}
         steps={steps.data ?? []}
         selectedStepId={selectedStepId}
-        onSelect={onSelect}
+        onSelect={(id) => {
+          onSelect(id);
+          setPopoverOpen(true);
+        }}
+        popoverOpen={popoverOpen}
+        onClosePopover={() => setPopoverOpen(false)}
       />
     </section>
   );

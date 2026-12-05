@@ -2,6 +2,7 @@ import {useEffect, useMemo, useRef} from 'react';
 import type {StepDto, TeamDto} from '../../shared/api/types';
 import {formatTime} from '../../shared/time/zones';
 import {barGeometry, contentWidthPercent, gridLines, xPercent, type TimelineWindow} from './layout';
+import {ActionPopover} from './ActionPopover';
 import {StepBar} from './StepBar';
 import styles from './Timeline.module.css';
 
@@ -10,24 +11,42 @@ const ROW_HEIGHT = 36;
 const BAR_OFFSET = 5;
 
 interface Props {
+  runbookId: number;
   win: TimelineWindow;
   now: number;
   teams: TeamDto[];
   steps: StepDto[];
   selectedStepId: number | null;
   onSelect: (stepId: number) => void;
+  popoverOpen: boolean;
+  onClosePopover: () => void;
 }
 
 /**
  * One row per team, one bar per step, a grid every N minutes and a dotted now line. The panel
  * keeps the window's width; spans longer than 8 hours scroll sideways inside it.
  */
-export function TimelineGrid({win, now, teams, steps, selectedStepId, onSelect}: Props): JSX.Element {
+export function TimelineGrid({
+  runbookId,
+  win,
+  now,
+  teams,
+  steps,
+  selectedStepId,
+  onSelect,
+  popoverOpen,
+  onClosePopover,
+}: Props): JSX.Element {
   const scroller = useRef<HTMLDivElement>(null);
   const rowOf = useMemo(() => new Map(teams.map((t, i) => [t.id, i])), [teams]);
   const colourOf = useMemo(() => new Map(teams.map((t) => [t.id, t.colour])), [teams]);
   const lines = useMemo(() => gridLines(win), [win]);
   const nowVisible = now > win.from && now < win.to;
+  const selected = steps.find((s) => s.id === selectedStepId);
+  const selectedRow = selected ? rowOf.get(selected.teamId) : undefined;
+  const selectedGeo = selected
+    ? barGeometry(win, Date.parse(selected.plannedStart), Date.parse(selected.plannedEnd))
+    : null;
 
   // Bring "now" into view whenever the window changes.
   useEffect(() => {
@@ -86,6 +105,19 @@ export function TimelineGrid({win, now, teams, steps, selectedStepId, onSelect}:
               />
             );
           })}
+          {popoverOpen && selected && selectedGeo && selectedRow !== undefined && (
+            <ActionPopover
+              runbookId={runbookId}
+              step={selected}
+              left={selectedGeo.left}
+              top={
+                AXIS_HEIGHT +
+                selectedRow * ROW_HEIGHT +
+                (selectedRow < teams.length - 2 ? ROW_HEIGHT : -ROW_HEIGHT + BAR_OFFSET)
+              }
+              onClose={onClosePopover}
+            />
+          )}
           {nowVisible && (
             <div className={styles.now} style={{left: `${xPercent(win, now)}%`}} data-testid="now-line">
               <span className={styles.nowLabel}>{formatTime(win.zone, now)}</span>

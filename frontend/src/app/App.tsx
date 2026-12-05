@@ -1,6 +1,7 @@
 import {useEffect, useState} from 'react';
 import {useRunbooks} from '../features/steps';
-import {TimelineScreen} from '../features/timeline';
+import {StepDetailPanel} from '../features/stepDetail';
+import {defaultWindow, TimelineScreen, type TimelineWindow} from '../features/timeline';
 import {useTheme} from '../shared/theme/ThemeProvider';
 import styles from './App.module.css';
 
@@ -10,6 +11,7 @@ export function App(): JSX.Element {
   const runbooks = useRunbooks();
   const [runbookId, setRunbookId] = useState<number | null>(null);
   const [selectedStepId, setSelectedStepId] = useState<number | null>(null);
+  const [win, setWin] = useState<TimelineWindow>(() => defaultWindow(Date.now()));
 
   useEffect(() => {
     if (runbookId === null && runbooks.data?.length) {
@@ -56,7 +58,16 @@ export function App(): JSX.Element {
         {runbooks.isError && <p role="alert">Could not load runbooks. Is the backend running?</p>}
         {runbooks.data?.length === 0 && <p>No runbooks yet. Import one to start tracking.</p>}
         {runbook && (
-          <TimelineScreen runbook={runbook} selectedStepId={selectedStepId} onSelect={setSelectedStepId} />
+          <>
+            <TimelineScreen
+              runbook={runbook}
+              selectedStepId={selectedStepId}
+              onSelect={setSelectedStepId}
+              win={win}
+              onWindowChange={setWin}
+            />
+            <StepDetailPanel runbookId={runbook.id} stepId={selectedStepId} zone={win.zone} />
+          </>
         )}
       </main>
     </div>
