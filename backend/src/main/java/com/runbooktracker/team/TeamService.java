@@ -15,6 +15,21 @@ public class TeamService {
     this.teams = teams;
   }
 
+  /**
+   * Returns the team with this name (case-insensitive), creating it with the next default colour if
+   * it does not exist yet.
+   */
+  @Transactional
+  public Team findOrCreate(String name) {
+    return teams
+        .findByNameIgnoreCase(name.strip())
+        .orElseGet(
+            () -> {
+              int order = (int) teams.count();
+              return teams.save(new Team(name.strip(), TeamColourPalette.colourFor(order), order));
+            });
+  }
+
   public List<TeamDto> list() {
     return teams.findAllByOrderByDisplayOrderAscNameAsc().stream().map(TeamDto::from).toList();
   }

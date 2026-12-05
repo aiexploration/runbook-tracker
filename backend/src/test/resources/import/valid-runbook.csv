@@ -1,0 +1,4 @@
+Step ID,Title,Team,Owner,Phase,Planned start,Planned end,Depends on,Details,Evidence required,Colour
+S-001,Stop app writes,DB,R. Patel,DB migration,2026-12-04 08:00,2026-12-04 08:30,,Read-only mode,Y,red
+S-002,Final sync,db,R. Patel,DB migration,2026-12-04 08:30,2026-12-04 09:00,S-001,,,
+S-003,DNS cutover,Network,T. Wong,Network switch,2026-12-04T09:00:00Z,2026-12-04T09:30:00Z,"S-001, S-002",,N,
