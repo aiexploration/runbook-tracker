@@ -1,23 +1,63 @@
+import {useEffect, useState} from 'react';
+import {useRunbooks} from '../features/steps';
+import {TimelineScreen} from '../features/timeline';
 import {useTheme} from '../shared/theme/ThemeProvider';
 import styles from './App.module.css';
 
-/** Application shell. Feature screens are mounted in the main area. */
+/** Application shell: runbook picker, skin switch and the tracking screens. */
 export function App(): JSX.Element {
   const {skin, setSkin} = useTheme();
+  const runbooks = useRunbooks();
+  const [runbookId, setRunbookId] = useState<number | null>(null);
+  const [selectedStepId, setSelectedStepId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (runbookId === null && runbooks.data?.length) {
+      setRunbookId(runbooks.data[0].id);
+    }
+  }, [runbookId, runbooks.data]);
+
+  const runbook = runbooks.data?.find((r) => r.id === runbookId);
+
   return (
     <div className={styles.shell}>
       <header className={styles.header}>
         <h1 className={styles.title}>Runbook Tracker</h1>
+        <label>
+          Runbook{' '}
+          <select
+            aria-label="Runbook"
+            value={runbookId ?? ''}
+            onChange={(e) => {
+              setRunbookId(Number(e.target.value));
+              setSelectedStepId(null);
+            }}
+          >
+            {(runbooks.data ?? []).map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className={styles.skin}>
           Skin{' '}
-          <select value={skin} onChange={(e) => setSkin(e.target.value === 'dark' ? 'dark' : 'light')}>
+          <select
+            aria-label="Skin"
+            value={skin}
+            onChange={(e) => setSkin(e.target.value === 'dark' ? 'dark' : 'light')}
+          >
             <option value="light">Light</option>
             <option value="dark">Dark</option>
           </select>
         </label>
       </header>
       <main className={styles.main}>
-        <p>Select a runbook to start tracking.</p>
+        {runbooks.isError && <p role="alert">Could not load runbooks. Is the backend running?</p>}
+        {runbooks.data?.length === 0 && <p>No runbooks yet. Import one to start tracking.</p>}
+        {runbook && (
+          <TimelineScreen runbook={runbook} selectedStepId={selectedStepId} onSelect={setSelectedStepId} />
+        )}
       </main>
     </div>
   );
