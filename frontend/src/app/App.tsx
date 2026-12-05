@@ -1,6 +1,7 @@
 import {useEffect, useState} from 'react';
 import {useRunbooks} from '../features/steps';
 import {Checklist} from '../features/checklist';
+import {ConfigPanel, useSyncedSettings} from '../features/config';
 import {StepDetailPanel} from '../features/stepDetail';
 import {defaultWindow, TimelineScreen, type TimelineWindow} from '../features/timeline';
 import {useTheme} from '../shared/theme/ThemeProvider';
@@ -13,6 +14,8 @@ export function App(): JSX.Element {
   const [runbookId, setRunbookId] = useState<number | null>(null);
   const [selectedStepId, setSelectedStepId] = useState<number | null>(null);
   const [win, setWin] = useState<TimelineWindow>(() => defaultWindow(Date.now()));
+  const [showConfig, setShowConfig] = useState(false);
+  useSyncedSettings(win, setWin);
 
   useEffect(() => {
     if (runbookId === null && runbooks.data?.length) {
@@ -43,7 +46,10 @@ export function App(): JSX.Element {
             ))}
           </select>
         </label>
-        <label className={styles.skin}>
+        <button type="button" className={styles.skin} aria-expanded={showConfig} onClick={() => setShowConfig((v) => !v)}>
+          Configure colours
+        </button>
+        <label>
           Skin{' '}
           <select
             aria-label="Skin"
@@ -56,6 +62,7 @@ export function App(): JSX.Element {
         </label>
       </header>
       <main className={styles.main}>
+        {showConfig && <ConfigPanel />}
         {runbooks.isError && <p role="alert">Could not load runbooks. Is the backend running?</p>}
         {runbooks.data?.length === 0 && <p>No runbooks yet. Import one to start tracking.</p>}
         {runbook && (
