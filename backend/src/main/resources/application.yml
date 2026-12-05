@@ -36,6 +36,8 @@ management:
           include: readinessState,db
 
 rbt:
+  evidence:
+    root: ${RBT_EVIDENCE_ROOT:./evidence-store}
   cors:
     allowed-origins: ${RBT_CORS_ORIGINS:http://localhost:5173,http://localhost:3000}
 
