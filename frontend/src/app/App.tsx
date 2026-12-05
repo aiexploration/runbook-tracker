@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react';
 import {useRunbooks} from '../features/steps';
+import {Checklist} from '../features/checklist';
 import {StepDetailPanel} from '../features/stepDetail';
 import {defaultWindow, TimelineScreen, type TimelineWindow} from '../features/timeline';
 import {useTheme} from '../shared/theme/ThemeProvider';
@@ -67,6 +68,12 @@ export function App(): JSX.Element {
               onWindowChange={setWin}
             />
             <StepDetailPanel runbookId={runbook.id} stepId={selectedStepId} zone={win.zone} />
+            <Checklist
+              runbookId={runbook.id}
+              zone={win.zone}
+              selectedStepId={selectedStepId}
+              onSelect={setSelectedStepId}
+            />
           </>
         )}
       </main>
