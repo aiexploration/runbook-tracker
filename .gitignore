@@ -19,3 +19,4 @@ deploy/.env
 deploy/data/
 evidence-store/
 backups/
+frontend/*.tsbuildinfo
