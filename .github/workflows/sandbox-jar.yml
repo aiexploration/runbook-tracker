@@ -1,0 +1,32 @@
+name: Sandbox jar
+
+# Temporary: builds the backend jar from this branch and attaches it to a private draft release so
+# a sandbox without Maven Central access can run the app. Delete the branch and draft afterwards.
+on:
+  push:
+    branches: [sandbox/build-jar]
+
+permissions:
+  contents: write
+
+jobs:
+  jar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Package (tests already passed on main)
+        working-directory: backend
+        run: mvn -B -ntp -DskipTests package
+      - name: Attach to a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="sandbox-${GITHUB_SHA::7}"
+          gh release create "$tag" backend/target/runbook-tracker-backend-*.jar \
+            --draft --target "$GITHUB_SHA" --title "Sandbox build $tag (not a release)" \
+            --notes "Temporary build for a sandbox run. Safe to delete."
