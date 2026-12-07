@@ -1,0 +1,4 @@
+.filter { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hint { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.swatch { width: 10px; height: 10px; border-radius: 2px; }
+.clear { font-size: 12px; padding: 1px 8px; }

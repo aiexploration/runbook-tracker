@@ -10,6 +10,12 @@ const AXIS_HEIGHT = 24;
 const ROW_HEIGHT = 36;
 const BAR_OFFSET = 5;
 
+/**
+ * The grid is at least this many rows tall, so the action popover can open below a bar even when
+ * the team filter leaves one or two rows.
+ */
+const MIN_ROWS = 3;
+
 interface Props {
   runbookId: number;
   win: TimelineWindow;
@@ -71,7 +77,7 @@ export function TimelineGrid({
       <div className={styles.scroller} ref={scroller} data-testid="timeline-scroller">
         <div
           className={styles.content}
-          style={{width: `${contentWidthPercent(win)}%`, height: AXIS_HEIGHT + teams.length * ROW_HEIGHT + 8}}
+          style={{width: `${contentWidthPercent(win)}%`, height: AXIS_HEIGHT + Math.max(teams.length, MIN_ROWS) * ROW_HEIGHT + 8}}
         >
           {teams.map((t, i) => (
             <div key={t.id} className={styles.row} style={{top: AXIS_HEIGHT + i * ROW_HEIGHT}} />
@@ -113,7 +119,7 @@ export function TimelineGrid({
               top={
                 AXIS_HEIGHT +
                 selectedRow * ROW_HEIGHT +
-                (selectedRow < teams.length - 2 ? ROW_HEIGHT : -ROW_HEIGHT + BAR_OFFSET)
+                (selectedRow < Math.max(teams.length, MIN_ROWS) - 2 ? ROW_HEIGHT : -ROW_HEIGHT + BAR_OFFSET)
               }
               onClose={onClosePopover}
             />

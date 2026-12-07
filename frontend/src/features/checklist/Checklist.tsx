@@ -3,6 +3,7 @@ import type {StepDto} from '../../shared/api/types';
 import {useNow} from '../../shared/time/useNow';
 import {formatDay, formatTime, type ZoneKey} from '../../shared/time/zones';
 import {ActionButtons, STATUS_LABELS, useAllSteps} from '../steps';
+import {filterByTeam, type TeamSelection} from '../teamFilter';
 import styles from './Checklist.module.css';
 import {partition} from './partition';
 
@@ -11,6 +12,8 @@ interface Props {
   zone: ZoneKey;
   selectedStepId: number | null;
   onSelect: (stepId: number) => void;
+  /** Show only this team's steps; null shows every team. */
+  teamId?: TeamSelection;
 }
 
 const ALERT = new Set(['OVERDUE', 'POSTPONED', 'FAILED', 'COMPLETED_LATE']);
@@ -19,15 +22,21 @@ const ALERT = new Set(['OVERDUE', 'POSTPONED', 'FAILED', 'COMPLETED_LATE']);
  * Checklist under the timeline: steps from the last 2 h to the next 2 h, then every other step
  * a page at a time. Each row has the same actions as the timeline.
  */
-export function Checklist({runbookId, zone, selectedStepId, onSelect}: Props): JSX.Element {
+export function Checklist({runbookId, zone, selectedStepId, onSelect, teamId = null}: Props): JSX.Element {
   const now = useNow();
   const steps = useAllSteps(runbookId);
   const [pageIndex, setPageIndex] = useState(0);
+  const [pagedTeam, setPagedTeam] = useState<TeamSelection>(teamId);
+  if (pagedTeam !== teamId) {
+    // A different team has a different number of pages: start again from the first.
+    setPagedTeam(teamId);
+    setPageIndex(0);
+  }
 
   if (steps.isError) {
     return <p role="alert">Could not load the checklist.</p>;
   }
-  const parts = partition(steps.data ?? [], now, pageIndex);
+  const parts = partition(filterByTeam(steps.data ?? [], teamId), now, pageIndex);
 
   const table = (rows: StepDto[], caption: string, empty: string): JSX.Element => (
     <table className={styles.table}>
