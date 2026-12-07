@@ -1,8 +1,9 @@
 import {useEffect, useState} from 'react';
-import {useRunbooks} from '../features/steps';
+import {useAllSteps, useRunbooks, useTeams} from '../features/steps';
 import {Checklist} from '../features/checklist';
 import {ConfigPanel, useSyncedSettings} from '../features/config';
 import {StepDetailPanel} from '../features/stepDetail';
+import {filterByTeam, TeamFilter, useTeamFilter, type TeamSelection} from '../features/teamFilter';
 import {defaultWindow, TimelineScreen, type TimelineWindow} from '../features/timeline';
 import {useTheme} from '../shared/theme/ThemeProvider';
 import styles from './App.module.css';
@@ -15,6 +16,8 @@ export function App(): JSX.Element {
   const [selectedStepId, setSelectedStepId] = useState<number | null>(null);
   const [win, setWin] = useState<TimelineWindow>(() => defaultWindow(Date.now()));
   const [showConfig, setShowConfig] = useState(false);
+  const teams = useTeams();
+  const [teamId, setTeamId] = useTeamFilter(teams.data);
   useSyncedSettings(win, setWin);
 
   useEffect(() => {
@@ -24,6 +27,17 @@ export function App(): JSX.Element {
   }, [runbookId, runbooks.data]);
 
   const runbook = runbooks.data?.find((r) => r.id === runbookId);
+  // Shares the checklist's query, so this adds no request.
+  const allSteps = useAllSteps(runbookId ?? 0, runbookId !== null);
+  const stepList = allSteps.data ?? [];
+
+  const changeTeam = (next: TeamSelection): void => {
+    setTeamId(next);
+    const selected = stepList.find((s) => s.id === selectedStepId);
+    if (next !== null && selected && selected.teamId !== next) {
+      setSelectedStepId(null);
+    }
+  };
 
   return (
     <div className={styles.shell}>
@@ -46,6 +60,12 @@ export function App(): JSX.Element {
             ))}
           </select>
         </label>
+        <TeamFilter
+          teams={teams.data ?? []}
+          value={teamId}
+          onChange={changeTeam}
+          counts={allSteps.data ? {shown: filterByTeam(stepList, teamId).length, total: stepList.length} : undefined}
+        />
         <button type="button" className={styles.skin} aria-expanded={showConfig} onClick={() => setShowConfig((v) => !v)}>
           Configure colours
         </button>
@@ -73,6 +93,7 @@ export function App(): JSX.Element {
               onSelect={setSelectedStepId}
               win={win}
               onWindowChange={setWin}
+              teamId={teamId}
             />
             <StepDetailPanel runbookId={runbook.id} stepId={selectedStepId} zone={win.zone} />
             <Checklist
@@ -80,6 +101,7 @@ export function App(): JSX.Element {
               zone={win.zone}
               selectedStepId={selectedStepId}
               onSelect={setSelectedStepId}
+              teamId={teamId}
             />
           </>
         )}

@@ -1,3 +1,4 @@
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {describe, expect, it, vi} from 'vitest';
@@ -68,5 +69,26 @@ describe('TimelineGrid', () => {
     await userEvent.click(screen.getByRole('button', {name: /S-001/}));
 
     expect(onSelect).toHaveBeenCalledWith(7);
+  });
+
+  it('opens the popover below the bar when the team filter leaves a single row', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TimelineGrid
+          runbookId={1}
+          popoverOpen
+          onClosePopover={vi.fn()}
+          win={{from: FROM, to: FROM + 8 * HOUR, zone: 'UTC', gridMinutes: 30}}
+          now={FROM + 2 * HOUR}
+          teams={[teams[1]]}
+          steps={[step({})]}
+          selectedStepId={1}
+          onSelect={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+
+    // Axis 24 px + one 36 px row: below the bar, not over the time axis.
+    expect(screen.getByRole('dialog')).toHaveStyle({top: '60px'});
   });
 });

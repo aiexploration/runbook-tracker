@@ -3,6 +3,7 @@ import type {RunbookDto} from '../../shared/api/types';
 import {useNow} from '../../shared/time/useNow';
 import {useLiveUpdates} from '../live';
 import {useStepsInWindow, useTeams} from '../steps';
+import {filterByTeam, teamsToShow, type TeamSelection} from '../teamFilter';
 import type {TimelineWindow} from './layout';
 import {Legend} from './Legend';
 import {TimelineGrid} from './TimelineGrid';
@@ -15,10 +16,12 @@ interface Props {
   onSelect: (stepId: number) => void;
   win: TimelineWindow;
   onWindowChange: (win: TimelineWindow) => void;
+  /** Show only this team's row and steps; null shows every team. */
+  teamId?: TeamSelection;
 }
 
 /** The live timeline for one runbook: toolbar, legend, grid and on-bar actions. */
-export function TimelineScreen({runbook, selectedStepId, onSelect, win, onWindowChange}: Props): JSX.Element {
+export function TimelineScreen({runbook, selectedStepId, onSelect, win, onWindowChange, teamId = null}: Props): JSX.Element {
   const now = useNow();
   const [popoverOpen, setPopoverOpen] = useState(false);
   const teams = useTeams();
@@ -43,8 +46,8 @@ export function TimelineScreen({runbook, selectedStepId, onSelect, win, onWindow
         runbookId={runbook.id}
         win={win}
         now={now}
-        teams={teams.data ?? []}
-        steps={steps.data ?? []}
+        teams={teamsToShow(teams.data ?? [], teamId)}
+        steps={filterByTeam(steps.data ?? [], teamId)}
         selectedStepId={selectedStepId}
         onSelect={(id) => {
           onSelect(id);
