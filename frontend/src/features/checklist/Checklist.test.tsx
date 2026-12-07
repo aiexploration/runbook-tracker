@@ -73,7 +73,7 @@ describe('Checklist paging with a team filter', () => {
   const far = (i: number) => ({plannedStart: iso(NOW - (10 + i) * HOUR), plannedEnd: iso(NOW - (9 + i) * HOUR)});
   const many = [
     ...Array.from({length: 10}, (_, i) => step({id: 100 + i, code: `S-DB${i}`, teamId: 2, ...far(i)})),
-    ...Array.from({length: 3}, (_, i) => step({id: 200 + i, code: `S-UX${i}`, teamId: 7, ...far(i)})),
+    ...Array.from({length: 10}, (_, i) => step({id: 200 + i, code: `S-UX${i}`, teamId: 7, ...far(i)})),
   ];
 
   beforeEach(() => {
@@ -96,13 +96,14 @@ describe('Checklist paging with a team filter', () => {
     );
     const {rerender} = render(ui(null));
 
-    expect(await screen.findByText('Page 1 of 2')).toBeInTheDocument();
+    expect(await screen.findByText('Page 1 of 3')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', {name: 'Next'}));
-    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+    expect(screen.getByText('Page 2 of 3')).toBeInTheDocument();
 
     rerender(ui(7));
 
-    expect(screen.getByText('Page 1 of 1')).toBeInTheDocument();
-    expect(screen.getByRole('table', {name: /All other steps \(3\)/})).toBeInTheDocument();
+    // Team 7 alone has two pages, so this proves the reset, not just clamping.
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+    expect(screen.getByRole('table', {name: /All other steps \(10\)/})).toBeInTheDocument();
   });
 });
