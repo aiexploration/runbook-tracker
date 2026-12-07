@@ -40,10 +40,9 @@ export function useStepsInWindow(
 }
 
 /** Every step in the runbook (for the checklist, which pages through all of them). */
-export function useAllSteps(runbookId: number, enabled = true): UseQueryResult<StepDto[]> {
+export function useAllSteps(runbookId: number): UseQueryResult<StepDto[]> {
   return useQuery({
     queryKey: queryKeys.steps(runbookId),
-    enabled,
     queryFn: () => http<StepDto[]>(`/v1/runbooks/${runbookId}/steps`),
   });
 }

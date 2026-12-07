@@ -68,3 +68,41 @@ describe('Checklist', () => {
     expect(screen.getByRole('table', {name: /All other steps \(0\)/})).toBeInTheDocument();
   });
 });
+
+describe('Checklist paging with a team filter', () => {
+  const far = (i: number) => ({plannedStart: iso(NOW - (10 + i) * HOUR), plannedEnd: iso(NOW - (9 + i) * HOUR)});
+  const many = [
+    ...Array.from({length: 10}, (_, i) => step({id: 100 + i, code: `S-DB${i}`, teamId: 2, ...far(i)})),
+    ...Array.from({length: 3}, (_, i) => step({id: 200 + i, code: `S-UX${i}`, teamId: 7, ...far(i)})),
+  ];
+
+  beforeEach(() => {
+    vi.useFakeTimers({toFake: ['Date']});
+    vi.setSystemTime(NOW);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(many), {status: 200})));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('counts pages for the filtered team and starts again from page 1 when the team changes', async () => {
+    const client = new QueryClient({defaultOptions: {queries: {retry: false}}});
+    const ui = (teamId: number | null) => (
+      <QueryClientProvider client={client}>
+        <Checklist runbookId={1} zone="UTC" selectedStepId={null} onSelect={vi.fn()} teamId={teamId} />
+      </QueryClientProvider>
+    );
+    const {rerender} = render(ui(null));
+
+    expect(await screen.findByText('Page 1 of 2')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', {name: 'Next'}));
+    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+
+    rerender(ui(7));
+
+    expect(screen.getByText('Page 1 of 1')).toBeInTheDocument();
+    expect(screen.getByRole('table', {name: /All other steps \(3\)/})).toBeInTheDocument();
+  });
+});

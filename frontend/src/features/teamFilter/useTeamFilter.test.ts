@@ -31,9 +31,14 @@ describe('useTeamFilter', () => {
     expect(result.current[0]).toBeNull();
   });
 
-  it('keeps the remembered team while the team list is still loading', () => {
+  it('shows all teams until the team list has loaded, then the remembered team', () => {
     localStorage.setItem('rbt.teamFilter', '5');
-    const {result} = renderHook(() => useTeamFilter(undefined));
+    const {result, rerender} = renderHook(({list}: {list: TeamDto[] | undefined}) => useTeamFilter(list), {
+      initialProps: {list: undefined as TeamDto[] | undefined},
+    });
+    expect(result.current[0]).toBeNull();
+
+    rerender({list: teams});
     expect(result.current[0]).toBe(5);
   });
 

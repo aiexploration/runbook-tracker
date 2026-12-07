@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useMemo, useState} from 'react';
 import type {RunbookDto} from '../../shared/api/types';
 import {useNow} from '../../shared/time/useNow';
 import {useLiveUpdates} from '../live';
@@ -27,6 +27,8 @@ export function TimelineScreen({runbook, selectedStepId, onSelect, win, onWindow
   const teams = useTeams();
   const steps = useStepsInWindow(runbook.id, win.from, win.to);
   useLiveUpdates(runbook.id);
+  const shownTeams = useMemo(() => teamsToShow(teams.data ?? [], teamId), [teams.data, teamId]);
+  const shownSteps = useMemo(() => filterByTeam(steps.data ?? [], teamId), [steps.data, teamId]);
 
   return (
     <section aria-label="Timeline">
@@ -46,8 +48,8 @@ export function TimelineScreen({runbook, selectedStepId, onSelect, win, onWindow
         runbookId={runbook.id}
         win={win}
         now={now}
-        teams={teamsToShow(teams.data ?? [], teamId)}
-        steps={filterByTeam(steps.data ?? [], teamId)}
+        teams={shownTeams}
+        steps={shownSteps}
         selectedStepId={selectedStepId}
         onSelect={(id) => {
           onSelect(id);

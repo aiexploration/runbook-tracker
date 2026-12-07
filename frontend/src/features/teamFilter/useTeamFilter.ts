@@ -27,8 +27,9 @@ function writeStored(teamId: TeamSelection): void {
 }
 
 /**
- * The team filter, remembered in this browser. A remembered team that no longer exists reads as
- * "all teams" once the team list has loaded.
+ * The team filter, remembered in this browser. The remembered team applies only once the team
+ * list has loaded and still contains it, so the page never shows filtered data without the
+ * dropdown and hint saying so.
  */
 export function useTeamFilter(teams: readonly TeamDto[] | undefined): [TeamSelection, (teamId: TeamSelection) => void] {
   const [stored, setStored] = useState<TeamSelection>(readStored);
@@ -36,6 +37,6 @@ export function useTeamFilter(teams: readonly TeamDto[] | undefined): [TeamSelec
     writeStored(teamId);
     setStored(teamId);
   }, []);
-  const known = stored === null || teams === undefined || teams.some((t) => t.id === stored);
+  const known = stored !== null && teams !== undefined && teams.some((t) => t.id === stored);
   return [known ? stored : null, setTeam];
 }

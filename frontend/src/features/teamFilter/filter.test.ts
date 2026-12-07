@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import type {TeamDto} from '../../shared/api/types';
 import {step} from '../../test/fixtures';
-import {filterByTeam, teamsToShow} from './filter';
+import {filterByTeam, selectionAfterTeamChange, teamsToShow} from './filter';
 
 const teams: TeamDto[] = [
   {id: 1, name: 'Infra', colour: '#111111', displayOrder: 0, oncallContact: null},
@@ -14,10 +14,8 @@ describe('filterByTeam', () => {
     expect(filterByTeam(steps, 5).map((s) => s.id)).toEqual([2, 3]);
   });
 
-  it('keeps everything for all teams, as a copy', () => {
-    const all = filterByTeam(steps, null);
-    expect(all).toEqual(steps);
-    expect(all).not.toBe(steps);
+  it('returns the same array for all teams, so memoised consumers stay stable', () => {
+    expect(filterByTeam(steps, null)).toBe(steps);
   });
 
   it('returns nothing for a team with no steps', () => {
@@ -28,6 +26,28 @@ describe('filterByTeam', () => {
 describe('teamsToShow', () => {
   it('shows one row for the selected team and every row otherwise', () => {
     expect(teamsToShow(teams, 5).map((t) => t.name)).toEqual(['Unix']);
-    expect(teamsToShow(teams, null).map((t) => t.name)).toEqual(['Infra', 'Unix']);
+    expect(teamsToShow(teams, null)).toBe(teams);
+  });
+});
+
+describe('selectionAfterTeamChange', () => {
+  it('clears a selected step that belongs to another team', () => {
+    expect(selectionAfterTeamChange(steps, 1, 5)).toBeNull();
+  });
+
+  it('keeps a selected step of the team now shown', () => {
+    expect(selectionAfterTeamChange(steps, 2, 5)).toBe(2);
+  });
+
+  it('keeps the selection when switching to all teams', () => {
+    expect(selectionAfterTeamChange(steps, 1, null)).toBe(1);
+  });
+
+  it('keeps a selection it cannot check because the step is not loaded', () => {
+    expect(selectionAfterTeamChange([], 1, 5)).toBe(1);
+  });
+
+  it('leaves no selection as none', () => {
+    expect(selectionAfterTeamChange(steps, null, 5)).toBeNull();
   });
 });

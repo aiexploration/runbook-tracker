@@ -15,7 +15,8 @@ describe('TeamFilter', () => {
 
     const options = screen.getAllByRole('option').map((o) => o.textContent);
     expect(options).toEqual(['All teams', 'Infra', 'Unix']);
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('team-filter-hint')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', {name: 'Show all'})).not.toBeInTheDocument();
   });
 
   it('reports the chosen team id, and null for all teams', async () => {
@@ -34,7 +35,7 @@ describe('TeamFilter', () => {
     const onChange = vi.fn();
     render(<TeamFilter teams={teams} value={5} onChange={onChange} counts={{shown: 5, total: 28}} />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Showing Unix: 5 of 28 steps');
+    expect(screen.getByTestId('team-filter-hint')).toHaveTextContent(/^Showing Unix: 5 of 28 steps$/);
     await userEvent.click(screen.getByRole('button', {name: 'Show all'}));
     expect(onChange).toHaveBeenCalledWith(null);
   });

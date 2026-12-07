@@ -31,14 +31,16 @@ export function TeamFilter({teams, value, onChange, counts}: Props): JSX.Element
         </select>
       </label>
       {selected && (
-        <span className={styles.hint} role="status">
-          <span className={styles.swatch} style={{background: selected.colour}} aria-hidden="true" />
-          Showing {selected.name}
-          {counts && `: ${counts.shown} of ${counts.total} steps`}
+        <>
+          <span className={styles.hint} data-testid="team-filter-hint">
+            <span className={styles.swatch} style={{background: selected.colour}} aria-hidden="true" />
+            Showing {selected.name}
+            {counts && `: ${counts.shown} of ${counts.total} steps`}
+          </span>
           <button type="button" className={styles.clear} onClick={() => onChange(null)}>
             Show all
           </button>
-        </span>
+        </>
       )}
     </div>
   );

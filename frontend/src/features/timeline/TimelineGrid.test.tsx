@@ -90,5 +90,7 @@ describe('TimelineGrid', () => {
 
     // Axis 24 px + one 36 px row: below the bar, not over the time axis.
     expect(screen.getByRole('dialog')).toHaveStyle({top: '60px'});
+    // Three rows of room (24 + 3 × 36 + 8), so the scroller does not clip the popover.
+    expect(screen.getByTestId('timeline-scroller').firstElementChild).toHaveStyle({height: '140px'});
   });
 });
